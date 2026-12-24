@@ -75,4 +75,12 @@ jobs:
         run: |
           cp lib/main.dart /tmp/main.dart
           cp pubspec.yaml /tmp/pubspec.yaml
-          flutter create --project-name sudas
+          flutter create --project-name sudasheek --org com.sudasheek --platforms=android .
+                    cp /tmp/main.dart lib/main.dart
+          cp /tmp/pubspec.yaml pubspec.yaml
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SudaSheek-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
