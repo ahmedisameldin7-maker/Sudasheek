@@ -5,12 +5,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Create project files
+      - name: Create files
         run: |
           mkdir -p lib
           cat > pubspec.yaml <<'EOF'
           name: sudasheek
-          description: SudaSheek fashion market
+          description: SudaSheek
           publish_to: 'none'
           version: 1.0.0+1
           environment:
@@ -18,65 +18,320 @@ jobs:
           dependencies:
             flutter:
               sdk: flutter
-            cupertino_icons: ^1.0.8
           flutter:
             uses-material-design: true
           EOF
           cat > lib/main.dart <<'EOF'
           import 'package:flutter/material.dart';
+          const ownerPhone='+249918771997';
+          const bankAcc='1497248';
+          const bankName='Ahmed essam elden';
           void main()=>runApp(const App());
-          class App extends StatelessWidget{const App({super.key});
-          @override Widget build(BuildContext c)=>MaterialApp(debugShowCheckedModeBanner:false,title:'SudaSheek',theme:ThemeData(useMaterial3:true,colorSchemeSeed:const Color(0xFF7B1E3B),scaffoldBackgroundColor:const Color(0xFFFFF8F5)),home:const Directionality(textDirection:TextDirection.rtl,child:Home()));}
-          class Home extends StatefulWidget{const Home({super.key});@override State<Home> createState()=>_S();}
+          class App extends StatelessWidget{
+          const App({super.key});
+          @override Widget build(BuildContext c)=>
+          MaterialApp(debugShowCheckedModeBanner:false,
+          title:'SudaSheek',
+          theme:ThemeData(useMaterial3:true,
+          colorSchemeSeed:const Color(0xFF7B1E3B)),
+          home:const Directionality(
+          textDirection:TextDirection.rtl,child:Home()));}
+          class Home extends StatefulWidget{
+          const Home({super.key});
+          @override State<Home> createState()=>_S();}
           class _S extends State<Home>{
-          int page=0;String tab='الكل';String filter='الكل';String q='';
-          final fav=<int>{};final cart=<Map<String,dynamic>>[];
-          final nameC=TextEditingController();final priceC=TextEditingController();
+          int page=0;String tab='الكل';String q='';
+          final fav=<int>{};
+          final cart=<Map<String,dynamic>>[];
+          String role='تاجر';
+          final nC=TextEditingController();
+          final pC=TextEditingController();
+          final cityC=TextEditingController();
+          final shopC=TextEditingController();
+          final prodC=TextEditingController();
+          final priceC=TextEditingController();
+          String regMsg='';
           final products=<Map<String,dynamic>>[
-          {'n':'عباية سوداء فاخرة','g':'نسائي','t':'عبايات','p':45000,'img':'https://images.unsplash.com/photo-1583391733956-6c78276477e2?w=700','s':'متجر الأناقة - الخرطوم'},
-          {'n':'فستان سهرة أحمر','g':'نسائي','t':'فساتين','p':60000,'img':'https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=700','s':'بوتيك نور - أم درمان'},
-          {'n':'فستان صيفي','g':'نسائي','t':'فساتين','p':38000,'img':'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=700','s':'بوتيك نور - أم درمان'},
-          {'n':'شنطة يد جلد','g':'نسائي','t':'كاجوال','p':30000,'img':'https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=700','s':'متجر الأناقة - الخرطوم'},
-          {'n':'بدلة كلاسيك','g':'رجالي','t':'بدل','p':85000,'img':'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=700','s':'رجال الأعمال - بحري'},
-          {'n':'جلابية رجالية بيضاء','g':'رجالي','t':'كاجوال','p':35000,'img':'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=700','s':'الجلابية السودانية - مدني'},
-          {'n':'جاكيت جلد','g':'رجالي','t':'كاجوال','p':55000,'img':'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=700','s':'رجال الأعمال - بحري'},
-          {'n':'حذاء نسائي أنيق','g':'نسائي','t':'كاجوال','p':28000,'img':'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=700','s':'متجر الأناقة - الخرطوم'}];
-          List<Map<String,dynamic>> get list=>products.where((e)=>(tab=='الكل'||e['g']==tab)&&(filter=='الكل'||e['t']==filter)&&(q.isEmpty||e['n'].toString().contains(q))).toList();
-          Widget chip(String v,String cur,Function(String) f)=>Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:ChoiceChip(label:Text(v),selected:cur==v,onSelected:(_)=>setState(()=>f(v))));
-          Widget card(Map<String,dynamic> e){int i=products.indexOf(e);return Card(clipBehavior:Clip.antiAlias,child:InkWell(onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Directionality(textDirection:TextDirection.rtl,child:Detail(e:e,add:(m)=>setState(()=>cart.add(m)))))),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Expanded(child:Stack(fit:StackFit.expand,children:[Image.network(e['img'],fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Center(child:Icon(Icons.checkroom,size:64))),Positioned(top:4,left:4,child:IconButton(onPressed:()=>setState(()=>fav.contains(i)?fav.remove(i):fav.add(i)),icon:Icon(fav.contains(i)?Icons.favorite:Icons.favorite_border,color:Colors.red)))])),
-          Padding(padding:const EdgeInsets.all(10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(e['n'],style:const TextStyle(fontWeight:FontWeight.bold),maxLines:1,overflow:TextOverflow.ellipsis),Text(e['s'],style:const TextStyle(fontSize:11,color:Colors.grey)),Text('${e['p']} جنيه',style:TextStyle(color:Theme.of(context).colorScheme.primary,fontWeight:FontWeight.bold))]))])));}
-          Widget market()=>Column(children:[Padding(padding:const EdgeInsets.all(16),child:SearchBar(hintText:'فتش عن منتج أو تاجر...',leading:const Icon(Icons.search),onChanged:(v)=>setState(()=>q=v))),
-          SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[for(var v in ['الكل','رجالي','نسائي'])chip(v,tab,(x)=>tab=x)])),
+          {'n':'عباية سوداء فاخرة','g':'نسائي','p':45000,
+          'img':'https://images.unsplash.com/photo-1583391733956-6c78276477e2?w=700',
+          's':'متجر الأناقة','ph':'+249900000001'},
+          {'n':'فستان سهرة','g':'نسائي','p':60000,
+          'img':'https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=700',
+          's':'بوتيك نور','ph':'+249900000002'},
+          {'n':'بدلة كلاسيك','g':'رجالي','p':85000,
+          'img':'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=700',
+          's':'رجال الأعمال','ph':'+249900000003'},
+          {'n':'جلابية رجالية','g':'رجالي','p':35000,
+          'img':'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=700',
+          's':'الجلابية السودانية','ph':'+249900000004'},
+          {'n':'شنطة يد جلد','g':'نسائي','p':30000,
+          'img':'https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=700',
+          's':'متجر الأناقة','ph':'+249900000001'},
+          {'n':'جاكيت جلد','g':'رجالي','p':55000,
+          'img':'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=700',
+          's':'رجال الأعمال','ph':'+249900000003'}];
+          List<Map<String,dynamic>> get list=>
+          products.where((e)=>
+          (tab=='الكل'||e['g']==tab)&&
+          (q.isEmpty||e['n'].toString().contains(q))).toList();
+          Widget card(Map<String,dynamic> e){
+          int i=products.indexOf(e);
+          return Card(clipBehavior:Clip.antiAlias,
+          child:InkWell(
+          onTap:()=>Navigator.push(context,
+          MaterialPageRoute(builder:(_)=>Directionality(
+          textDirection:TextDirection.rtl,
+          child:Detail(e:e,
+          add:(m)=>setState(()=>cart.add(m)))))),
+          child:Column(
+          crossAxisAlignment:CrossAxisAlignment.stretch,
+          children:[
+          Expanded(child:Stack(fit:StackFit.expand,children:[
+          Image.network(e['img'],fit:BoxFit.cover,
+          errorBuilder:(_,__,___)=>
+          const Center(child:Icon(Icons.checkroom,size:60))),
+          Positioned(top:4,left:4,child:IconButton(
+          onPressed:()=>setState(()=>
+          fav.contains(i)?fav.remove(i):fav.add(i)),
+          icon:Icon(fav.contains(i)?
+          Icons.favorite:Icons.favorite_border,
+          color:Colors.red)))])),
+          Padding(padding:const EdgeInsets.all(10),
+          child:Column(
+          crossAxisAlignment:CrossAxisAlignment.start,
+          children:[
+          Text(e['n'],style:const TextStyle(
+          fontWeight:FontWeight.bold),
+          maxLines:1,overflow:TextOverflow.ellipsis),
+          Text('${e['s']} - ${e['ph']}',
+          style:const TextStyle(fontSize:11,color:Colors.grey)),
+          Text('${e['p']} جنيه',style:TextStyle(
+          color:Theme.of(context).colorScheme.primary,
+          fontWeight:FontWeight.bold))]))])));}
+          Widget market()=>Column(children:[
+          Padding(padding:const EdgeInsets.all(16),
+          child:SearchBar(hintText:'فتش عن منتج أو تاجر...',
+          leading:const Icon(Icons.search),
+          onChanged:(v)=>setState(()=>q=v))),
+          Wrap(spacing:8,children:[
+          for(var v in ['الكل','رجالي','نسائي'])
+          ChoiceChip(label:Text(v),selected:tab==v,
+          onSelected:(_)=>setState(()=>tab=v))]),
           const SizedBox(height:8),
-          SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[for(var v in ['الكل','عبايات','فساتين','بدل','كاجوال'])chip(v,filter,(x)=>filter=x)])),
+          Expanded(child:GridView.builder(
+          padding:const EdgeInsets.all(16),
+          gridDelegate:
+          const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount:2,childAspectRatio:.68,
+          crossAxisSpacing:12,mainAxisSpacing:12),
+          itemCount:list.length,
+          itemBuilder:(_,i)=>card(list[i])))]);
+          void checkout(String method){
+          int total=cart.fold(0,(a,e)=>
+          a+(e['p'] as int)*(e['qty'] as int));
+          int fee=(total*0.10).round();
+          int merchant=total-fee;
+          String pay=method=='كاش'?
+          'الدفع كاش عند الاستلام.\n'
+          'ملاحظة: نسبة سودا شيك 10% = $fee جنيه، '
+          'تُسلّم للإدارة على الرقم $ownerPhone':
+          'حوّل المبلغ كامل لحساب بنك الخرطوم:\n'
+          'رقم الحساب: $bankAcc\n'
+          'الاسم: $bankName\n'
+          'وبعد التحويل أرسل إشعار العملية واتساب '
+          'على الرقم $ownerPhone';
+          showDialog(context:context,builder:(_)=>
+          AlertDialog(title:const Text('إشعار إتمام العملية'),
+          content:Text(
+          'المجموع الكلي: $total جنيه\n'
+          'نسبة سودا شيك 10%: $fee جنيه\n'
+          'حق التاجر بعد الخصم: $merchant جنيه\n\n$pay'),
+          actions:[FilledButton(
+          onPressed:(){Navigator.pop(context);
+          setState(()=>cart.clear());},
+          child:const Text('تم'))]));}
+          Widget cartPage(){
+          int total=cart.fold(0,(a,e)=>
+          a+(e['p'] as int)*(e['qty'] as int));
+          int fee=(total*0.10).round();
+          if(cart.isEmpty)
+          return const Center(child:Text('السلة فاضية'));
+          return Column(children:[
+          Expanded(child:ListView.builder(
+          itemCount:cart.length,itemBuilder:(_,i){
+          var e=cart[i];
+          return ListTile(title:Text(e['n']),
+          subtitle:Text(
+          'مقاس ${e['size']} - لون ${e['color']} - كمية ${e['qty']}'),
+          trailing:Text(
+          '${(e['p'] as int)*(e['qty'] as int)} جنيه'));})), 
+          Padding(padding:const EdgeInsets.all(16),
+          child:Column(
+          crossAxisAlignment:CrossAxisAlignment.stretch,
+          children:[
+          Text('المجموع: $total جنيه',
+          style:const TextStyle(
+          fontSize:18,fontWeight:FontWeight.bold)),
+          Text('نسبة سودا شيك 10%: $fee جنيه'),
+          Text('حق التاجر: ${total-fee} جنيه'),
+          const SizedBox(height:10),
+          FilledButton(
+          onPressed:()=>checkout('كاش'),
+          child:const Text('اطلب والدفع كاش')),
           const SizedBox(height:8),
-          Expanded(child:list.isEmpty?const Center(child:Text('ما في منتجات مطابقة')):GridView.builder(padding:const EdgeInsets.all(16),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,childAspectRatio:.68,crossAxisSpacing:12,mainAxisSpacing:12),itemCount:list.length,itemBuilder:(_,i)=>card(list[i])))]);
-          Widget favPage()=>fav.isEmpty?const Center(child:Text('المفضلة فاضية')):GridView.builder(padding:const EdgeInsets.all(16),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,childAspectRatio:.68,crossAxisSpacing:12,mainAxisSpacing:12),itemCount:fav.length,itemBuilder:(_,i)=>card(products[fav.elementAt(i)]));
-          Widget cartPage(){int total=cart.fold(0,(a,e)=>a+(e['p'] as int)*(e['qty'] as int));return cart.isEmpty?const Center(child:Text('السلة فاضية')):Column(children:[Expanded(child:ListView.builder(itemCount:cart.length,itemBuilder:(_,i){var e=cart[i];return ListTile(title:Text(e['n']),subtitle:Text('مقاس ${e['size']} - لون ${e['color']} - كمية ${e['qty']}'),trailing:Text('${(e['p'] as int)*(e['qty'] as int)} جنيه'));})),
-          Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text('المجموع: $total جنيه',style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),const SizedBox(height:10),FilledButton(onPressed:()=>showDialog(context:context,builder:(_)=>const AlertDialog(title:Text('تم استلام طلبك'),content:Text('حنتواصل معاك للتأكيد والتوصيل'))),child:const Text('اطلب هسي'))]))]);}
-          Widget merchant()=>Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[const Text('صفحة التاجر',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),const SizedBox(height:16),TextField(controller:nameC,decoration:const InputDecoration(labelText:'اسم المنتج',border:OutlineInputBorder())),const SizedBox(height:12),TextField(controller:priceC,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'السعر بالجنيه',border:OutlineInputBorder())),const SizedBox(height:16),FilledButton(onPressed:(){if(nameC.text.isEmpty)return;setState((){products.insert(0,{'n':nameC.text,'g':'نسائي','t':'كاجوال','p':int.tryParse(priceC.text)??0,'img':'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=700','s':'متجرك'});page=0;});nameC.clear();priceC.clear();},child:const Text('انشر المنتج'))]));
-          @override Widget build(BuildContext c)=>Scaffold(appBar:AppBar(title:const Text('SudaSheek | سودا شيك'),actions:[IconButton(onPressed:()=>setState(()=>page=2),icon:Badge(label:Text('${cart.length}'),child:const Icon(Icons.shopping_bag)))]),
-          body:[market(),favPage(),cartPage(),merchant()][page],
-          bottomNavigationBar:NavigationBar(selectedIndex:page,onDestinationSelected:(i)=>setState(()=>page=i),destinations:const[NavigationDestination(icon:Icon(Icons.home),label:'الرئيسية'),NavigationDestination(icon:Icon(Icons.favorite),label:'المفضلة'),NavigationDestination(icon:Icon(Icons.shopping_bag),label:'السلة'),NavigationDestination(icon:Icon(Icons.store),label:'تاجر')]));}
-          class Detail extends StatefulWidget{final Map<String,dynamic> e;final Function(Map<String,dynamic>) add;const Detail({super.key,required this.e,required this.add});@override State<Detail> createState()=>_D();}
-          class _D extends State<Detail>{String size='M';String color='أسود';int qty=1;
-          @override Widget build(BuildContext c)=>Scaffold(appBar:AppBar(title:Text(widget.e['n'])),body:ListView(children:[Image.network(widget.e['img'],height:360,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const SizedBox(height:200,child:Icon(Icons.checkroom,size:80))),
-          Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text(widget.e['n'],style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),Text(widget.e['s'],style:const TextStyle(color:Colors.grey)),Text('${widget.e['p']} جنيه',style:TextStyle(fontSize:20,color:Theme.of(c).colorScheme.primary,fontWeight:FontWeight.bold)),
-          const SizedBox(height:16),const Text('المقاس',style:TextStyle(fontWeight:FontWeight.bold)),Wrap(spacing:8,children:[for(var v in ['S','M','L','XL'])ChoiceChip(label:Text(v),selected:size==v,onSelected:(_)=>setState(()=>size=v))]),
-          const SizedBox(height:12),const Text('اللون',style:TextStyle(fontWeight:FontWeight.bold)),Wrap(spacing:8,children:[for(var v in ['أسود','أبيض','أحمر','كحلي'])ChoiceChip(label:Text(v),selected:color==v,onSelected:(_)=>setState(()=>color=v))]),
-          const SizedBox(height:12),Row(children:[const Text('الكمية',style:TextStyle(fontWeight:FontWeight.bold)),IconButton(onPressed:()=>setState(()=>qty=qty>1?qty-1:1),icon:const Icon(Icons.remove)),Text('$qty'),IconButton(onPressed:()=>setState(()=>qty++),icon:const Icon(Icons.add))]),
-          const SizedBox(height:16),FilledButton(onPressed:(){widget.add({'n':widget.e['n'],'p':widget.e['p'],'size':size,'color':color,'qty':qty});Navigator.pop(c);},child:const Text('أضف للسلة'))]))]));}
+          OutlinedButton(
+          onPressed:()=>checkout('بنكك'),
+          child:const Text('اطلب والدفع بنكك'))]))]);}
+          Widget field(TextEditingController c,String label,
+          [TextInputType? t])=>Padding(
+          padding:const EdgeInsets.only(bottom:12),
+          child:TextField(controller:c,keyboardType:t,
+          decoration:InputDecoration(
+          labelText:label,border:const OutlineInputBorder())));
+          Widget register()=>ListView(
+          padding:const EdgeInsets.all(16),children:[
+          const Text('تسجيل حساب',
+          style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
+          const SizedBox(height:12),
+          Wrap(spacing:8,children:[
+          for(var v in ['تاجر','توصيل'])
+          ChoiceChip(label:Text('حساب $v'),
+          selected:role==v,
+          onSelected:(_)=>setState(()=>role=v))]),
+          const SizedBox(height:16),
+          field(nC,'الاسم الكامل'),
+          field(pC,'رقم التلفون واتساب',TextInputType.phone),
+          field(cityC,'المدينة'),
+          if(role=='تاجر')field(shopC,'اسم المتجر'),
+          if(role=='توصيل')
+          field(shopC,'نوع المواصلات - موتر / عربية'),
+          FilledButton(onPressed:(){
+          if(nC.text.isEmpty||pC.text.isEmpty){
+          setState(()=>regMsg='اكتب الاسم ورقم التلفون أول');
+          return;}
+          setState(()=>regMsg=
+          'تم تسجيل حساب $role بنجاح\n'
+          'الاسم: ${nC.text}\nالتلفون: ${pC.text}\n'
+          'المدينة: ${cityC.text}\n'
+          'للتواصل مع الإدارة: $ownerPhone');},
+          child:Text('سجّل حساب $role')),
+          if(regMsg.isNotEmpty)Padding(
+          padding:const EdgeInsets.only(top:16),
+          child:Card(child:Padding(
+          padding:const EdgeInsets.all(16),
+          child:Text(regMsg)))),
+          if(role=='تاجر')...[
+          const SizedBox(height:24),
+          const Text('إضافة منتج جديد',
+          style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+          const SizedBox(height:12),
+          field(prodC,'اسم المنتج'),
+          field(priceC,'السعر بالجنيه',TextInputType.number),
+          FilledButton(onPressed:(){
+          if(prodC.text.isEmpty)return;
+          setState((){
+          products.insert(0,{
+          'n':prodC.text,'g':'نسائي',
+          'p':int.tryParse(priceC.text)??0,
+          'img':'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=700',
+          's':shopC.text.isEmpty?'متجرك':shopC.text,
+          'ph':pC.text.isEmpty?ownerPhone:pC.text});
+          page=0;});
+          prodC.clear();priceC.clear();},
+          child:const Text('انشر المنتج'))]]);
+          Widget favPage()=>fav.isEmpty?
+          const Center(child:Text('المفضلة فاضية')):
+          GridView.builder(padding:const EdgeInsets.all(16),
+          gridDelegate:
+          const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount:2,childAspectRatio:.68,
+          crossAxisSpacing:12,mainAxisSpacing:12),
+          itemCount:fav.length,
+          itemBuilder:(_,i)=>card(products[fav.elementAt(i)]));
+          @override Widget build(BuildContext c)=>Scaffold(
+          appBar:AppBar(title:const Text('SudaSheek | سودا شيك'),
+          actions:[IconButton(
+          onPressed:()=>setState(()=>page=2),
+          icon:Badge(label:Text('${cart.length}'),
+          child:const Icon(Icons.shopping_bag)))]),
+          body:[market(),favPage(),cartPage(),register()][page],
+          bottomNavigationBar:NavigationBar(
+          selectedIndex:page,
+          onDestinationSelected:(i)=>setState(()=>page=i),
+          destinations:const[
+          NavigationDestination(
+          icon:Icon(Icons.home),label:'الرئيسية'),
+          NavigationDestination(
+          icon:Icon(Icons.favorite),label:'المفضلة'),
+          NavigationDestination(
+          icon:Icon(Icons.shopping_bag),label:'السلة'),
+          NavigationDestination(
+          icon:Icon(Icons.person_add),label:'تسجيل')]));}
+          class Detail extends StatefulWidget{
+          final Map<String,dynamic> e;
+          final Function(Map<String,dynamic>) add;
+          const Detail({super.key,required this.e,required this.add});
+          @override State<Detail> createState()=>_D();}
+          class _D extends State<Detail>{
+          String size='M';String color='أسود';int qty=1;
+          @override Widget build(BuildContext c)=>Scaffold(
+          appBar:AppBar(title:Text(widget.e['n'])),
+          body:ListView(children:[
+          Image.network(widget.e['img'],height:340,
+          fit:BoxFit.cover,
+          errorBuilder:(_,__,___)=>const SizedBox(
+          height:200,child:Icon(Icons.checkroom,size:80))),
+          Padding(padding:const EdgeInsets.all(16),
+          child:Column(
+          crossAxisAlignment:CrossAxisAlignment.stretch,
+          children:[
+          Text(widget.e['n'],style:const TextStyle(
+          fontSize:24,fontWeight:FontWeight.bold)),
+          Text('${widget.e['s']} - تلفون التاجر: ${widget.e['ph']}',
+          style:const TextStyle(color:Colors.grey)),
+          Text('${widget.e['p']} جنيه',style:TextStyle(
+          fontSize:20,
+          color:Theme.of(c).colorScheme.primary,
+          fontWeight:FontWeight.bold)),
+          const SizedBox(height:16),
+          const Text('المقاس',
+          style:TextStyle(fontWeight:FontWeight.bold)),
+          Wrap(spacing:8,children:[
+          for(var v in ['S','M','L','XL'])
+          ChoiceChip(label:Text(v),selected:size==v,
+          onSelected:(_)=>setState(()=>size=v))]),
+          const SizedBox(height:12),
+          const Text('اللون',
+          style:TextStyle(fontWeight:FontWeight.bold)),
+          Wrap(spacing:8,children:[
+          for(var v in ['أسود','أبيض','أحمر','كحلي'])
+          ChoiceChip(label:Text(v),selected:color==v,
+          onSelected:(_)=>setState(()=>color=v))]),
+          Row(children:[
+          const Text('الكمية',
+          style:TextStyle(fontWeight:FontWeight.bold)),
+          IconButton(
+          onPressed:()=>setState(()=>qty=qty>1?qty-1:1),
+          icon:const Icon(Icons.remove)),
+          Text('$qty'),
+          IconButton(onPressed:()=>setState(()=>qty++),
+          icon:const Icon(Icons.add))]),
+          const SizedBox(height:16),
+          FilledButton(onPressed:(){
+          widget.add({'n':widget.e['n'],'p':widget.e['p'],
+          'size':size,'color':color,'qty':qty});
+          Navigator.pop(c);},
+          child:const Text('أضف للسلة'))]))]));}
           EOF
-          ls -la lib
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - name: Generate Android project
+      - name: Generate Android
         run: |
           cp lib/main.dart /tmp/main.dart
           cp pubspec.yaml /tmp/pubspec.yaml
           flutter create --project-name sudasheek --org com.sudasheek --platforms=android .
-                    cp /tmp/main.dart lib/main.dart
+          cp /tmp/main.dart lib/main.dart
           cp /tmp/pubspec.yaml pubspec.yaml
       - run: flutter pub get
       - run: flutter build apk --release
