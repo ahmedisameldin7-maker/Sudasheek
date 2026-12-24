@@ -5,12 +5,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip project
+      - name: Create project files
         run: |
-          ls -la
-          for f in *; do unzip -o "$f" || true; done
-          if [ -d SudaSheek_APK_Project ]; then cp -r SudaSheek_APK_Project/. .; fi
-          ls -la
+          mkdir -p lib
+          cat > pubspec.yaml <<'EOF'
+          name: sudasheek
+          description: SudaSheek fashion market
+          publish_to: 'none'
+          version: 1.0.0+1
+          environment:
+            sdk: '>=3.3.0 <4.0.0'
+          dependencies:
+            flutter:
+              sdk: flutter
+            cupertino_icons: ^1.0.8
+          flutter:
+            uses-material-design: true
+          EOF
+          cat > lib/main.dart <<'EOF'
+          import 'package:flutter/material.dart';
+          void main()=>runApp(const App());
+          class App extends StatelessWidget{const App({super.key});
+          @override Widget build(BuildContext c)=>MaterialApp(debugShowCheckedModeBanner:false,title:'SudaSheek',theme:ThemeData(useMaterial3:true,colorSchemeSeed:const Color(0xFF7B1E3B)),home:const Directionality(textDirection:TextDirection.rtl,child:Home()));}
+          class Home extends StatefulWidget{const Home({super.key});@override State<Home> createState()=>_HomeState();}
+          class _HomeState extends State<Home>{int cat=0;final cart=<String>[];
+          final items=[['عباية سوداء فاخرة','نسائي','45,000','👗'],['فستان سهرة','نسائي','60,000','👠'],['جلابية رجالية','رجالي','35,000','👔'],['بدلة كلاسيك','رجالي','85,000','🤵'],['طقم كاجوال','رجالي','28,000','👕'],['توب سوداني','نسائي','52,000','✨'],['حذاء رياضي','رجالي','40,000','👟'],['شنطة يد','نسائي','30,000','👜']];
+          @override Widget build(BuildContext c){final list=items.where((e)=>cat==0||(cat==1&&e[1]=='رجالي')||(cat==2&&e[1]=='نسائي')).toList();
+          return Scaffold(appBar:AppBar(title:const Text('SudaSheek | سودا شيك'),actions:[IconButton(onPressed:()=>showDialog(context:c,builder:(_)=>AlertDialog(title:const Text('السلة'),content:Text(cart.isEmpty?'السلة فاضية':cart.join('\n')))),icon:Badge(label:Text('${cart.length}'),child:const Icon(Icons.shopping_bag)))]),
+          body:Column(children:[Padding(padding:const EdgeInsets.all(16),child:SearchBar(hintText:'فتش عن منتج أو تاجر...',leading:const Icon(Icons.search))),
+          Wrap(spacing:8,children:[for(var i=0;i<3;i++)ChoiceChip(label:Text(['الكل','رجالي','نسائي'][i]),selected:cat==i,onSelected:(_)=>setState(()=>cat=i))]),
+          const SizedBox(height:12),
+          Expanded(child:GridView.builder(padding:const EdgeInsets.all(16),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,childAspectRatio:.72,crossAxisSpacing:12,mainAxisSpacing:12),itemCount:list.length,itemBuilder:(_,i){final e=list[i];return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[Expanded(child:Center(child:Text(e[3],style:const TextStyle(fontSize:64)))),Text(e[0],style:const TextStyle(fontWeight:FontWeight.bold),textAlign:TextAlign.center),Text('${e[2]} جنيه',style:TextStyle(color:Theme.of(c).colorScheme.primary,fontWeight:FontWeight.bold)),FilledButton(onPressed:()=>setState(()=>cart.add(e[0])),child:const Text('أضف للسلة'))])));}))]));}}
+          EOF
           ls -la lib
       - uses: subosito/flutter-action@v2
         with:
