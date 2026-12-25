@@ -12,7 +12,7 @@ jobs:
           name: sudasheek
           description: SudaSheek
           publish_to: 'none'
-          version: 1.0.0+1
+          version: 1.1.0+2
           environment:
             sdk: '>=3.3.0 <4.0.0'
           dependencies:
@@ -37,6 +37,10 @@ jobs:
           const ownerPhone='+249918771997';
           const bankAcc='1497248';
           const bankName='Ahmed essam elden';
+          const burgundy=Color(0xFF6B1229);
+          const darkBurgundy=Color(0xFF420A1A);
+          const gold=Color(0xFFC9A227);
+          const cream=Color(0xFFFFF8EE);
           void main()=>runApp(const App());
           class App extends StatelessWidget{
           const App({super.key});
@@ -44,7 +48,37 @@ jobs:
           MaterialApp(debugShowCheckedModeBanner:false,
           title:'SudaSheek',
           theme:ThemeData(useMaterial3:true,
-          colorSchemeSeed:const Color(0xFF7B1E3B)),
+          scaffoldBackgroundColor:cream,
+          colorScheme:ColorScheme.fromSeed(
+          seedColor:burgundy,primary:burgundy,
+          secondary:gold,surface:cream),
+          appBarTheme:const AppBarTheme(
+          backgroundColor:burgundy,
+          foregroundColor:gold,elevation:0,
+          titleTextStyle:TextStyle(color:gold,
+          fontSize:20,fontWeight:FontWeight.bold)),
+          filledButtonTheme:FilledButtonThemeData(
+          style:FilledButton.styleFrom(
+          backgroundColor:burgundy,
+          foregroundColor:Colors.white,
+          padding:const EdgeInsets.symmetric(vertical:14),
+          shape:RoundedRectangleBorder(
+          borderRadius:BorderRadius.circular(14)))),
+          outlinedButtonTheme:OutlinedButtonThemeData(
+          style:OutlinedButton.styleFrom(
+          foregroundColor:burgundy,
+          side:const BorderSide(color:gold,width:1.4),
+          padding:const EdgeInsets.symmetric(vertical:12),
+          shape:RoundedRectangleBorder(
+          borderRadius:BorderRadius.circular(14)))),
+          cardTheme:CardThemeData(color:Colors.white,
+          elevation:3,shape:RoundedRectangleBorder(
+          borderRadius:BorderRadius.circular(18))),
+          navigationBarTheme:NavigationBarThemeData(
+          backgroundColor:Colors.white,
+          indicatorColor:gold.withOpacity(.35),
+          labelTextStyle:WidgetStateProperty.all(
+          const TextStyle(fontWeight:FontWeight.bold)))),
           home:const Directionality(
           textDirection:TextDirection.rtl,child:Home()));}
           class Home extends StatefulWidget{
@@ -133,7 +167,7 @@ jobs:
           await launchUrl(Uri.parse('tel:$phone'));}
           Future<void> pick(ImageSource src) async{
           var x=await ImagePicker().pickImage(
-          source:src,imageQuality:70);
+          source:src,imageQuality:60,maxWidth:1000);
           if(x!=null)setState(()=>imgPath=x.path);}
           Widget prodImg(Map<String,dynamic> e){
           if(e['file']!=null)
@@ -159,7 +193,16 @@ jobs:
           children:[
           Expanded(child:Stack(fit:StackFit.expand,children:[
           prodImg(e),
-          Positioned(top:4,left:4,child:IconButton(
+          Positioned(top:6,right:6,child:Container(
+          padding:const EdgeInsets.symmetric(
+          horizontal:8,vertical:3),
+          decoration:BoxDecoration(color:burgundy,
+          borderRadius:BorderRadius.circular(20),
+          border:Border.all(color:gold)),
+          child:Text(e['g'],style:const TextStyle(
+          color:gold,fontSize:11,
+          fontWeight:FontWeight.bold)))),
+          Positioned(top:2,left:2,child:IconButton(
           onPressed:()=>setState(()=>
           fav.contains(i)?fav.remove(i):fav.add(i)),
           icon:Icon(fav.contains(i)?
@@ -170,21 +213,43 @@ jobs:
           crossAxisAlignment:CrossAxisAlignment.start,
           children:[
           Text(e['n'],style:const TextStyle(
-          fontWeight:FontWeight.bold),
+          fontWeight:FontWeight.bold,fontSize:15),
           maxLines:1,overflow:TextOverflow.ellipsis),
           Text('${e['s']} - ${e['ph']}',
           style:const TextStyle(fontSize:11,color:Colors.grey)),
-          Text('${e['p']} جنيه',style:TextStyle(
-          color:Theme.of(context).colorScheme.primary,
+          const SizedBox(height:4),
+          Text('${e['p']} جنيه',style:const TextStyle(
+          color:burgundy,fontSize:16,
           fontWeight:FontWeight.bold))]))])));}
+          Widget banner()=>Container(
+          margin:const EdgeInsets.fromLTRB(16,16,16,4),
+          padding:const EdgeInsets.all(20),
+          decoration:BoxDecoration(
+          gradient:const LinearGradient(
+          colors:[darkBurgundy,burgundy]),
+          borderRadius:BorderRadius.circular(22),
+          border:Border.all(color:gold,width:1.6)),
+          child:const Column(
+          crossAxisAlignment:CrossAxisAlignment.start,
+          children:[
+          Text('سودا شيك',style:TextStyle(color:gold,
+          fontSize:30,fontWeight:FontWeight.bold)),
+          SizedBox(height:4),
+          Text('أناقة سودانية توصلك لحدي بابك',
+          style:TextStyle(color:Colors.white,fontSize:15)),
+          SizedBox(height:8),
+          Text('رجالي - نسائي - توصيل لكل المدن',
+          style:TextStyle(color:gold,fontSize:13))]));
           Widget market()=>Column(children:[
+          banner(),
           Padding(padding:const EdgeInsets.all(16),
           child:SearchBar(hintText:'فتش عن منتج أو تاجر...',
-          leading:const Icon(Icons.search),
+          leading:const Icon(Icons.search,color:burgundy),
           onChanged:(v)=>setState(()=>q=v))),
           Wrap(spacing:8,children:[
           for(var v in ['الكل','رجالي','نسائي'])
           ChoiceChip(label:Text(v),selected:tab==v,
+          selectedColor:gold.withOpacity(.45),
           onSelected:(_)=>setState(()=>tab=v))]),
           const SizedBox(height:8),
           Expanded(child:GridView.builder(
@@ -256,7 +321,13 @@ jobs:
           padding:const EdgeInsets.only(bottom:12),
           child:TextField(controller:c,keyboardType:t,
           decoration:InputDecoration(
-          labelText:label,border:const OutlineInputBorder())));
+          labelText:label,filled:true,fillColor:Colors.white,
+          border:OutlineInputBorder(
+          borderRadius:BorderRadius.circular(14)),
+          focusedBorder:OutlineInputBorder(
+          borderRadius:BorderRadius.circular(14),
+          borderSide:const BorderSide(
+          color:gold,width:1.6)))));
           Widget locBtn(String label,Function(LatLng) save)=>
           Padding(padding:const EdgeInsets.only(bottom:12),
           child:OutlinedButton.icon(
@@ -267,13 +338,15 @@ jobs:
           label:Text(label)));
           Widget register()=>ListView(
           padding:const EdgeInsets.all(16),children:[
-          const Text('تسجيل حساب',
-          style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
+          const Text('تسجيل حساب',style:TextStyle(
+          fontSize:22,fontWeight:FontWeight.bold,
+          color:burgundy)),
           const SizedBox(height:12),
           Wrap(spacing:8,children:[
           for(var v in ['تاجر','توصيل'])
           ChoiceChip(label:Text('حساب $v'),
           selected:role==v,
+          selectedColor:gold.withOpacity(.45),
           onSelected:(_)=>setState(()=>role=v))]),
           const SizedBox(height:16),
           field(nC,'الاسم الكامل'),
@@ -291,6 +364,7 @@ jobs:
           field(shopC,'نوع المواصلات - موتر / عربية'),
           SwitchListTile(
           title:const Text('أنا متاح للتوصيل'),
+          activeColor:burgundy,
           value:available,
           onChanged:(v)=>setState(()=>available=v))],
           FilledButton(onPressed:(){
@@ -320,8 +394,9 @@ jobs:
           child:Text(regMsg)))),
           if(role=='تاجر')...[
           const SizedBox(height:24),
-          const Text('إضافة منتج جديد',
-          style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+          const Text('إضافة منتج جديد',style:TextStyle(
+          fontSize:18,fontWeight:FontWeight.bold,
+          color:burgundy)),
           const SizedBox(height:12),
           field(prodC,'اسم المنتج'),
           field(priceC,'السعر بالجنيه',TextInputType.number),
@@ -338,7 +413,7 @@ jobs:
           if(imgPath!=null)Padding(
           padding:const EdgeInsets.symmetric(vertical:12),
           child:ClipRRect(
-          borderRadius:BorderRadius.circular(12),
+          borderRadius:BorderRadius.circular(16),
           child:Image.file(File(imgPath!),
           height:220,width:double.infinity,
           fit:BoxFit.cover))),
@@ -364,7 +439,7 @@ jobs:
           const LatLng(15.60,32.53);
           return SizedBox(height:320,
           child:ClipRRect(
-          borderRadius:BorderRadius.circular(16),
+          borderRadius:BorderRadius.circular(18),
           child:FlutterMap(
           options:MapOptions(
           initialCenter:center,initialZoom:12),
@@ -375,7 +450,7 @@ jobs:
           userAgentPackageName:'com.sudasheek.app'),
           MarkerLayer(markers:[
           if(pickupLoc!=null)
-          pin(pickupLoc!,Colors.red,Icons.store),
+          pin(pickupLoc!,burgundy,Icons.store),
           if(custLoc!=null)
           pin(custLoc!,Colors.green,Icons.person_pin_circle),
           for(var e in near)
@@ -389,8 +464,9 @@ jobs:
           near.sort((a,b)=>distKm(a).compareTo(distKm(b)));
           return ListView(padding:const EdgeInsets.all(16),
           children:[
-          const Text('طلب أقرب سائق توصيل',
-          style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
+          const Text('طلب أقرب سائق توصيل',style:TextStyle(
+          fontSize:22,fontWeight:FontWeight.bold,
+          color:burgundy)),
           const SizedBox(height:12),
           field(dCityC,'مدينة التاجر'),
           field(dAreaC,'حي التاجر - مكان الاستلام'),
@@ -406,7 +482,7 @@ jobs:
           field(orderC,'تفاصيل الطلب والمبلغ'),
           mapWidget(near),
           const Padding(padding:EdgeInsets.symmetric(vertical:8),
-          child:Text('أحمر: التاجر - أخضر: الزبون - '
+          child:Text('عنابي: التاجر - أخضر: الزبون - '
           'أزرق: السائقين')),
           FilledButton.icon(
           onPressed:(){
@@ -432,13 +508,15 @@ jobs:
           style:const TextStyle(color:Colors.red))),
           const SizedBox(height:24),
           const Text('السائقين المتاحين - من الأقرب',
-          style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+          style:TextStyle(fontSize:18,
+          fontWeight:FontWeight.bold,color:burgundy)),
           const SizedBox(height:8),
           if(near.isEmpty)
           const Text('ما في سائق متاح في المدينة دي هسي'),
           for(var e in near)Card(child:ListTile(
           leading:const CircleAvatar(
-          child:Icon(Icons.delivery_dining)),
+          backgroundColor:burgundy,
+          child:Icon(Icons.delivery_dining,color:gold)),
           title:Text('${e['n']} - ${e['v']}'),
           subtitle:Text(
           '${e['city']} - ${e['area']}\n${e['ph']}'
@@ -469,11 +547,12 @@ jobs:
           itemCount:fav.length,
           itemBuilder:(_,i)=>card(products[fav.elementAt(i)]));
           @override Widget build(BuildContext c)=>Scaffold(
-          appBar:AppBar(title:const Text('SudaSheek | سودا شيك'),
+          appBar:AppBar(
+          title:const Text('SudaSheek | سودا شيك'),
           actions:[IconButton(
           onPressed:()=>setState(()=>page=2),
           icon:Badge(label:Text('${cart.length}'),
-          child:const Icon(Icons.shopping_bag)))]),
+          child:const Icon(Icons.shopping_bag,color:gold)))]),
           body:[market(),favPage(),cartPage(),
           register(),delivery()][page],
           bottomNavigationBar:NavigationBar(
@@ -481,15 +560,20 @@ jobs:
           onDestinationSelected:(i)=>setState(()=>page=i),
           destinations:const[
           NavigationDestination(
-          icon:Icon(Icons.home),label:'الرئيسية'),
+          icon:Icon(Icons.home,color:burgundy),
+          label:'الرئيسية'),
           NavigationDestination(
-          icon:Icon(Icons.favorite),label:'المفضلة'),
+          icon:Icon(Icons.favorite,color:burgundy),
+          label:'المفضلة'),
           NavigationDestination(
-          icon:Icon(Icons.shopping_bag),label:'السلة'),
+          icon:Icon(Icons.shopping_bag,color:burgundy),
+          label:'السلة'),
           NavigationDestination(
-          icon:Icon(Icons.person_add),label:'تسجيل'),
+          icon:Icon(Icons.person_add,color:burgundy),
+          label:'تسجيل'),
           NavigationDestination(
-          icon:Icon(Icons.delivery_dining),label:'توصيل')]));}
+          icon:Icon(Icons.delivery_dining,color:burgundy),
+          label:'توصيل')]));}
           class Detail extends StatefulWidget{
           final Map<String,dynamic> e;
           final Function(Map<String,dynamic>) add;
@@ -514,12 +598,12 @@ jobs:
           crossAxisAlignment:CrossAxisAlignment.stretch,
           children:[
           Text(widget.e['n'],style:const TextStyle(
-          fontSize:24,fontWeight:FontWeight.bold)),
+          fontSize:24,fontWeight:FontWeight.bold,
+          color:burgundy)),
           Text('${widget.e['s']} - تلفون التاجر: ${widget.e['ph']}',
           style:const TextStyle(color:Colors.grey)),
-          Text('${widget.e['p']} جنيه',style:TextStyle(
-          fontSize:20,
-          color:Theme.of(c).colorScheme.primary,
+          Text('${widget.e['p']} جنيه',style:const TextStyle(
+          fontSize:22,color:burgundy,
           fontWeight:FontWeight.bold)),
           const SizedBox(height:16),
           const Text('المقاس',
@@ -527,6 +611,7 @@ jobs:
           Wrap(spacing:8,children:[
           for(var v in ['S','M','L','XL'])
           ChoiceChip(label:Text(v),selected:size==v,
+          selectedColor:gold.withOpacity(.45),
           onSelected:(_)=>setState(()=>size=v))]),
           const SizedBox(height:12),
           const Text('اللون',
@@ -534,16 +619,17 @@ jobs:
           Wrap(spacing:8,children:[
           for(var v in ['أسود','أبيض','أحمر','كحلي'])
           ChoiceChip(label:Text(v),selected:color==v,
+          selectedColor:gold.withOpacity(.45),
           onSelected:(_)=>setState(()=>color=v))]),
           Row(children:[
           const Text('الكمية',
           style:TextStyle(fontWeight:FontWeight.bold)),
           IconButton(
           onPressed:()=>setState(()=>qty=qty>1?qty-1:1),
-          icon:const Icon(Icons.remove)),
+          icon:const Icon(Icons.remove,color:burgundy)),
           Text('$qty'),
           IconButton(onPressed:()=>setState(()=>qty++),
-          icon:const Icon(Icons.add))]),
+          icon:const Icon(Icons.add,color:burgundy))]),
           const SizedBox(height:16),
           FilledButton(onPressed:(){
           widget.add({'n':widget.e['n'],'p':widget.e['p'],
