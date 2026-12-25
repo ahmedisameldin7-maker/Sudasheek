@@ -18,11 +18,14 @@ jobs:
           dependencies:
             flutter:
               sdk: flutter
+            image_picker: ^1.1.2
           flutter:
             uses-material-design: true
           EOF
           cat > lib/main.dart <<'EOF'
+          import 'dart:io';
           import 'package:flutter/material.dart';
+          import 'package:image_picker/image_picker.dart';
           const ownerPhone='+249918771997';
           const bankAcc='1497248';
           const bankName='Ahmed essam elden';
@@ -43,7 +46,7 @@ jobs:
           int page=0;String tab='الكل';String q='';
           final fav=<int>{};
           final cart=<Map<String,dynamic>>[];
-          String role='تاجر';
+          String role='تاجر';String? imgPath;
           final nC=TextEditingController();
           final pC=TextEditingController();
           final cityC=TextEditingController();
@@ -70,6 +73,16 @@ jobs:
           {'n':'جاكيت جلد','g':'رجالي','p':55000,
           'img':'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=700',
           's':'رجال الأعمال','ph':'+249900000003'}];
+          Future<void> pick(ImageSource src) async{
+          var x=await ImagePicker().pickImage(
+          source:src,imageQuality:70);
+          if(x!=null)setState(()=>imgPath=x.path);}
+          Widget prodImg(Map<String,dynamic> e){
+          if(e['file']!=null)
+          return Image.file(File(e['file']),fit:BoxFit.cover);
+          return Image.network(e['img'],fit:BoxFit.cover,
+          errorBuilder:(_,__,___)=>
+          const Center(child:Icon(Icons.checkroom,size:60)));}
           List<Map<String,dynamic>> get list=>
           products.where((e)=>
           (tab=='الكل'||e['g']==tab)&&
@@ -87,9 +100,7 @@ jobs:
           crossAxisAlignment:CrossAxisAlignment.stretch,
           children:[
           Expanded(child:Stack(fit:StackFit.expand,children:[
-          Image.network(e['img'],fit:BoxFit.cover,
-          errorBuilder:(_,__,___)=>
-          const Center(child:Icon(Icons.checkroom,size:60))),
+          prodImg(e),
           Positioned(top:4,left:4,child:IconButton(
           onPressed:()=>setState(()=>
           fav.contains(i)?fav.remove(i):fav.add(i)),
@@ -227,6 +238,24 @@ jobs:
           const SizedBox(height:12),
           field(prodC,'اسم المنتج'),
           field(priceC,'السعر بالجنيه',TextInputType.number),
+          Row(children:[
+          Expanded(child:OutlinedButton.icon(
+          onPressed:()=>pick(ImageSource.camera),
+          icon:const Icon(Icons.camera_alt),
+          label:const Text('صوّر بالكاميرا'))),
+          const SizedBox(width:8),
+          Expanded(child:OutlinedButton.icon(
+          onPressed:()=>pick(ImageSource.gallery),
+          icon:const Icon(Icons.photo_library),
+          label:const Text('من المعرض')))]),
+          if(imgPath!=null)Padding(
+          padding:const EdgeInsets.symmetric(vertical:12),
+          child:ClipRRect(
+          borderRadius:BorderRadius.circular(12),
+          child:Image.file(File(imgPath!),
+          height:220,width:double.infinity,
+          fit:BoxFit.cover))),
+          const SizedBox(height:12),
           FilledButton(onPressed:(){
           if(prodC.text.isEmpty)return;
           setState((){
@@ -234,9 +263,10 @@ jobs:
           'n':prodC.text,'g':'نسائي',
           'p':int.tryParse(priceC.text)??0,
           'img':'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=700',
+          'file':imgPath,
           's':shopC.text.isEmpty?'متجرك':shopC.text,
           'ph':pC.text.isEmpty?ownerPhone:pC.text});
-          page=0;});
+          imgPath=null;page=0;});
           prodC.clear();priceC.clear();},
           child:const Text('انشر المنتج'))]]);
           Widget favPage()=>fav.isEmpty?
@@ -274,13 +304,18 @@ jobs:
           @override State<Detail> createState()=>_D();}
           class _D extends State<Detail>{
           String size='M';String color='أسود';int qty=1;
+          Widget bigImg(){
+          if(widget.e['file']!=null)
+          return Image.file(File(widget.e['file']),
+          height:340,width:double.infinity,fit:BoxFit.cover);
+          return Image.network(widget.e['img'],height:340,
+          width:double.infinity,fit:BoxFit.cover,
+          errorBuilder:(_,__,___)=>const SizedBox(
+          height:200,child:Icon(Icons.checkroom,size:80)));}
           @override Widget build(BuildContext c)=>Scaffold(
           appBar:AppBar(title:Text(widget.e['n'])),
           body:ListView(children:[
-          Image.network(widget.e['img'],height:340,
-          fit:BoxFit.cover,
-          errorBuilder:(_,__,___)=>const SizedBox(
-          height:200,child:Icon(Icons.checkroom,size:80))),
+          bigImg(),
           Padding(padding:const EdgeInsets.all(16),
           child:Column(
           crossAxisAlignment:CrossAxisAlignment.stretch,
