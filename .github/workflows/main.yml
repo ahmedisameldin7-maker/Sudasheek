@@ -12,7 +12,7 @@ jobs:
           name: sudasheek
           description: SudaSheek
           publish_to: 'none'
-          version: 1.1.0+2
+          version: 1.4.0+5
           environment:
             sdk: '>=3.3.0 <4.0.0'
           dependencies:
@@ -88,7 +88,16 @@ jobs:
           int page=0;String tab='الكل';String q='';
           final fav=<int>{};
           final cart=<Map<String,dynamic>>[];
+          final notifs=<Map<String,String>>[];
+          String chatWith='الإدارة';
+          final chatMsgs=<String,List<Map<String,String>>>{
+          'الإدارة':[{'me':'0','t':'مرحب بيك في سودا شيك، كيف نقدر نساعدك؟'}],
+          'التاجر':[{'me':'0','t':'سلام، اسأل عن أي منتج'}],
+          'السائق':[{'me':'0','t':'سلام، أنا في الطريق'}],
+          'الزبون':[{'me':'0','t':'سلام، الطلب وصل؟'}]};
+          final chatC=TextEditingController();
           String role='تاجر';String? imgPath;
+          String? docPath;String? licPath;String? vehPath;
           bool available=true;
           LatLng? myLoc;LatLng? pickupLoc;LatLng? custLoc;
           String locMsg='';
@@ -104,6 +113,7 @@ jobs:
           final custPhoneC=TextEditingController();
           final custAddrC=TextEditingController();
           final orderC=TextEditingController();
+          final cashC=TextEditingController();
           String regMsg='';String dMsg='';
           final drivers=<Map<String,dynamic>>[
           {'n':'سائق تجريبي','ph':'+249900000010',
@@ -134,6 +144,46 @@ jobs:
           {'n':'جاكيت جلد','g':'رجالي','p':55000,
           'img':'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=700',
           's':'رجال الأعمال','ph':'+249900000003'}];
+          void addNotif(String t,String b){
+          var now=DateTime.now();
+          setState(()=>notifs.insert(0,{'t':t,'b':b,
+          'time':'${now.day}/${now.month} - '
+          '${now.hour}:${now.minute.toString().padLeft(2,'0')}'}));}
+          void finishDelivery(Map<String,dynamic> e){
+          cashC.clear();
+          showDialog(context:context,builder:(_)=>
+          AlertDialog(
+          title:const Text('انتهاء التوصيل'),
+          content:Column(mainAxisSize:MainAxisSize.min,
+          children:[
+          Text('هل سلمت الطلب للزبون؟\n'
+          'السائق: ${e['n']}\n'
+          'رقم الزبون: ${custPhoneC.text}'),
+          const SizedBox(height:12),
+          TextField(controller:cashC,
+          keyboardType:TextInputType.number,
+          decoration:const InputDecoration(
+          labelText:'المبلغ المستلم كاش - لو في',
+          border:OutlineInputBorder()))]),
+          actions:[
+          TextButton(
+          onPressed:()=>Navigator.pop(context),
+          child:const Text('إلغاء')),
+          FilledButton(onPressed:(){
+          String msg=
+          'إشعار سودا شيك - انتهى التوصيل\n'
+          'السائق: ${e['n']} - ${e['ph']}\n'
+          'رقم الزبون: ${custPhoneC.text}\n'
+          'عنوان الزبون: ${custAddrC.text}\n'
+          'الطلب: ${orderC.text}\n'
+          'المبلغ المستلم كاش: '
+          '${cashC.text.isEmpty?'لا يوجد':cashC.text} جنيه\n'
+          'الحالة: تم التوصيل';
+          addNotif('انتهى التوصيل',msg);
+          setState(()=>e['avail']=true);
+          Navigator.pop(context);
+          openWa(ownerPhone,msg);},
+          child:const Text('أيوا، انتهى التوصيل'))]));}
           Future<LatLng?> getLoc() async{
           bool on=await Geolocator.isLocationServiceEnabled();
           if(!on){setState(()=>locMsg=
@@ -169,6 +219,40 @@ jobs:
           var x=await ImagePicker().pickImage(
           source:src,imageQuality:60,maxWidth:1000);
           if(x!=null)setState(()=>imgPath=x.path);}
+          Future<void> pickDoc(ImageSource src,
+          Function(String) save) async{
+          var x=await ImagePicker().pickImage(
+          source:src,imageQuality:70,maxWidth:1400);
+          if(x!=null)setState(()=>save(x.path));}
+          Widget docBox(String title,String? path,
+          Function(String) save)=>Column(
+          crossAxisAlignment:CrossAxisAlignment.stretch,
+          children:[
+          Text(title,style:const TextStyle(
+          fontWeight:FontWeight.bold,color:burgundy)),
+          const SizedBox(height:8),
+          Row(children:[
+          Expanded(child:OutlinedButton.icon(
+          onPressed:()=>pickDoc(ImageSource.camera,save),
+          icon:const Icon(Icons.camera_alt),
+          label:const Text('صوّر المستند'))),
+          const SizedBox(width:8),
+          Expanded(child:OutlinedButton.icon(
+          onPressed:()=>pickDoc(ImageSource.gallery,save),
+          icon:const Icon(Icons.photo_library),
+          label:const Text('من المعرض')))]),
+          if(path!=null)Padding(
+          padding:const EdgeInsets.symmetric(vertical:10),
+          child:ClipRRect(
+          borderRadius:BorderRadius.circular(14),
+          child:Image.file(File(path),height:180,
+          width:double.infinity,fit:BoxFit.cover))),
+          if(path!=null)const Padding(
+          padding:EdgeInsets.only(bottom:12),
+          child:Text('تم رفع المستند، حيتراجع من الإدارة',
+          style:TextStyle(color:Colors.green,
+          fontWeight:FontWeight.bold))),
+          const SizedBox(height:6)]);
           Widget prodImg(Map<String,dynamic> e){
           if(e['file']!=null)
           return Image.file(File(e['file']),fit:BoxFit.cover);
@@ -187,7 +271,9 @@ jobs:
           MaterialPageRoute(builder:(_)=>Directionality(
           textDirection:TextDirection.rtl,
           child:Detail(e:e,
-          add:(m)=>setState(()=>cart.add(m)))))),
+          add:(m)=>setState(()=>cart.add(m)),
+          chat:(){Navigator.pop(context);
+          setState((){chatWith='التاجر';page=6;});})))),
           child:Column(
           crossAxisAlignment:CrossAxisAlignment.stretch,
           children:[
@@ -265,6 +351,16 @@ jobs:
           a+(e['p'] as int)*(e['qty'] as int));
           int fee=(total*0.10).round();
           int merchant=total-fee;
+          String items=cart.map((e)=>
+          '${e['n']} - مقاس ${e['size']} - '
+          'لون ${e['color']} - كمية ${e['qty']}').join('\n');
+          String adminMsg=
+          'إشعار سودا شيك - طلب شراء $method\n'
+          '$items\n'
+          'المجموع الكلي: $total جنيه\n'
+          'نسبة سودا شيك 10%: $fee جنيه\n'
+          'حق التاجر بعد الخصم: $merchant جنيه';
+          addNotif('طلب شراء $method',adminMsg);
           String pay=method=='كاش'?
           'الدفع كاش عند الاستلام.\n'
           'ملاحظة: نسبة سودا شيك 10% = $fee جنيه، '
@@ -280,7 +376,11 @@ jobs:
           'المجموع الكلي: $total جنيه\n'
           'نسبة سودا شيك 10%: $fee جنيه\n'
           'حق التاجر بعد الخصم: $merchant جنيه\n\n$pay'),
-          actions:[FilledButton(
+          actions:[
+          OutlinedButton(
+          onPressed:()=>openWa(ownerPhone,adminMsg),
+          child:const Text('إرسال للإدارة')),
+          FilledButton(
           onPressed:(){Navigator.pop(context);
           setState(()=>cart.clear());},
           child:const Text('تم'))]));}
@@ -359,19 +459,41 @@ jobs:
           if(myLoc!=null)
           Text('الموقع: ${myLoc!.latitude.toStringAsFixed(5)}, '
           '${myLoc!.longitude.toStringAsFixed(5)}'),
-          if(role=='تاجر')field(shopC,'اسم المتجر'),
+          const SizedBox(height:12),
+          if(role=='تاجر')...[
+          field(shopC,'اسم المتجر'),
+          docBox('مستند التاجر - بطاقة قومية أو جواز',
+          docPath,(p)=>docPath=p)],
           if(role=='توصيل')...[
           field(shopC,'نوع المواصلات - موتر / عربية'),
+          docBox('رخصة القيادة',licPath,(p)=>licPath=p),
+          docBox('ترخيص المركبة',vehPath,(p)=>vehPath=p),
           SwitchListTile(
           title:const Text('أنا متاح للتوصيل'),
           activeColor:burgundy,
           value:available,
           onChanged:(v)=>setState(()=>available=v))],
+          const Text('المستندات للإدارة بس، '
+          'ما بتظهر للناس في التطبيق',
+          style:TextStyle(color:Colors.grey,fontSize:12)),
+          const SizedBox(height:12),
           FilledButton(onPressed:(){
           if(nC.text.isEmpty||pC.text.isEmpty||
           cityC.text.isEmpty){
           setState(()=>regMsg=
           'اكتب الاسم ورقم التلفون والمدينة أول');
+          return;}
+          if(role=='تاجر'&&docPath==null){
+          setState(()=>regMsg=
+          'ارفع مستند التاجر أول عشان تكمل التسجيل');
+          return;}
+          if(role=='توصيل'&&licPath==null){
+          setState(()=>regMsg=
+          'ارفع رخصة القيادة أول عشان تكمل التسجيل');
+          return;}
+          if(role=='توصيل'&&vehPath==null){
+          setState(()=>regMsg=
+          'ارفع ترخيص المركبة أول عشان تكمل التسجيل');
           return;}
           if(role=='توصيل'){
           setState(()=>drivers.insert(0,{
@@ -380,12 +502,24 @@ jobs:
           'v':shopC.text.isEmpty?'موتر':shopC.text,
           'avail':available,
           'lat':myLoc?.latitude,'lng':myLoc?.longitude}));}
+          String docs=role=='تاجر'?
+          'مستند التاجر مرفوع':
+          'رخصة القيادة وترخيص المركبة مرفوعين';
+          String adminMsg=
+          'إشعار سودا شيك - تسجيل $role جديد\n'
+          'الاسم: ${nC.text}\nالتلفون: ${pC.text}\n'
+          'المدينة: ${cityC.text} - الحي: ${areaC.text}\n'
+          '${role=='تاجر'?'المتجر':'المواصلات'}: ${shopC.text}\n'
+          'الموقع: ${mapLink(myLoc)}\n$docs';
+          addNotif('تسجيل $role جديد',adminMsg);
           setState(()=>regMsg=
-          'تم تسجيل حساب $role بنجاح\n'
+          'تم استلام طلب تسجيل حساب $role\n'
           'الاسم: ${nC.text}\nالتلفون: ${pC.text}\n'
           'المدينة: ${cityC.text} - الحي: ${areaC.text}\n'
           'الموقع: ${mapLink(myLoc)}\n'
-          'للتواصل مع الإدارة: $ownerPhone');},
+          'المستندات مرفوعة وحتتراجع من الإدارة\n'
+          'للتواصل مع الإدارة: $ownerPhone');
+          openWa(ownerPhone,adminMsg);},
           child:Text('سجّل حساب $role')),
           if(regMsg.isNotEmpty)Padding(
           padding:const EdgeInsets.only(top:16),
@@ -420,6 +554,13 @@ jobs:
           const SizedBox(height:12),
           FilledButton(onPressed:(){
           if(prodC.text.isEmpty)return;
+          String adminMsg=
+          'إشعار سودا شيك - منتج جديد\n'
+          'المنتج: ${prodC.text}\n'
+          'السعر: ${priceC.text} جنيه\n'
+          'المتجر: ${shopC.text}\n'
+          'تلفون التاجر: ${pC.text}';
+          addNotif('منتج جديد',adminMsg);
           setState((){
           products.insert(0,{
           'n':prodC.text,'g':'نسائي',
@@ -429,7 +570,8 @@ jobs:
           's':shopC.text.isEmpty?'متجرك':shopC.text,
           'ph':pC.text.isEmpty?ownerPhone:pC.text});
           imgPath=null;page=0;});
-          prodC.clear();priceC.clear();},
+          prodC.clear();priceC.clear();
+          openWa(ownerPhone,adminMsg);},
           child:const Text('انشر المنتج'))]]);
           Marker pin(LatLng p,Color c,IconData ic)=>Marker(
           point:p,width:44,height:44,
@@ -490,7 +632,8 @@ jobs:
           setState(()=>dMsg=
           'اكتب مدينة التاجر ورقم الزبون أول');
           return;}
-          String msg='طلب توصيل جديد من سودا شيك\n'
+          String msg=
+          'إشعار سودا شيك - طلب توصيل جديد\n'
           'مدينة التاجر: ${dCityC.text}\n'
           'مكان الاستلام: ${dAreaC.text}\n'
           'موقع الاستلام: ${mapLink(pickupLoc)}\n'
@@ -499,6 +642,7 @@ jobs:
           'موقع الزبون: ${mapLink(custLoc)}\n'
           'الطلب: ${orderC.text}\n'
           'المطلوب: أقرب سائق متاح في ${dCityC.text}';
+          addNotif('طلب توصيل جديد',msg);
           openWa(ownerPhone,msg);},
           icon:const Icon(Icons.delivery_dining),
           label:const Text('اطلب أقرب سائق')),
@@ -513,7 +657,8 @@ jobs:
           const SizedBox(height:8),
           if(near.isEmpty)
           const Text('ما في سائق متاح في المدينة دي هسي'),
-          for(var e in near)Card(child:ListTile(
+          for(var e in near)Card(child:Column(children:[
+          ListTile(
           leading:const CircleAvatar(
           backgroundColor:burgundy,
           child:Icon(Icons.delivery_dining,color:gold)),
@@ -529,14 +674,16 @@ jobs:
           onPressed:()=>callPhone(e['ph']),
           icon:const Icon(Icons.call,color:Colors.green)),
           IconButton(
-          onPressed:()=>openWa(e['ph'],
-          'سلام، عندي طلب توصيل من سودا شيك.\n'
-          'مكان الاستلام: ${dCityC.text} ${dAreaC.text}\n'
-          'موقع الاستلام: ${mapLink(pickupLoc)}\n'
-          'عنوان الزبون: ${custAddrC.text}\n'
-          'موقع الزبون: ${mapLink(custLoc)}\n'
-          'رقم الزبون: ${custPhoneC.text}'),
-          icon:const Icon(Icons.chat,color:Colors.teal))])))]);}
+          onPressed:()=>setState(
+          (){chatWith='السائق';page=6;}),
+          icon:const Icon(Icons.chat,color:burgundy))])),
+          Padding(
+          padding:const EdgeInsets.fromLTRB(16,0,16,16),
+          child:SizedBox(width:double.infinity,
+          child:FilledButton.icon(
+          onPressed:()=>finishDelivery(e),
+          icon:const Icon(Icons.check_circle),
+          label:const Text('انتهاء التوصيل'))))]))]);}
           Widget favPage()=>fav.isEmpty?
           const Center(child:Text('المفضلة فاضية')):
           GridView.builder(padding:const EdgeInsets.all(16),
@@ -546,15 +693,79 @@ jobs:
           crossAxisSpacing:12,mainAxisSpacing:12),
           itemCount:fav.length,
           itemBuilder:(_,i)=>card(products[fav.elementAt(i)]));
+          Widget notifPage()=>notifs.isEmpty?
+          const Center(child:Text('ما في إشعارات لسه')):
+          ListView.builder(padding:const EdgeInsets.all(16),
+          itemCount:notifs.length,itemBuilder:(_,i){
+          var e=notifs[i];
+          return Card(child:ListTile(
+          leading:const CircleAvatar(
+          backgroundColor:burgundy,
+          child:Icon(Icons.notifications,color:gold)),
+          title:Text(e['t']!,style:const TextStyle(
+          fontWeight:FontWeight.bold,color:burgundy)),
+          subtitle:Text('${e['time']}\n${e['b']}'),
+          isThreeLine:true,
+          trailing:IconButton(
+          onPressed:()=>openWa(ownerPhone,e['b']!),
+          icon:const Icon(Icons.send,color:Colors.teal))));});
+          Widget chatPage(){
+          var msgs=chatMsgs[chatWith]!;
+          return Column(children:[
+          Padding(padding:const EdgeInsets.all(12),
+          child:Wrap(spacing:8,children:[
+          for(var v in ['الإدارة','التاجر','السائق','الزبون'])
+          ChoiceChip(label:Text(v),selected:chatWith==v,
+          selectedColor:gold.withOpacity(.45),
+          onSelected:(_)=>setState(()=>chatWith=v))])),
+          Expanded(child:ListView.builder(
+          padding:const EdgeInsets.all(16),
+          itemCount:msgs.length,itemBuilder:(_,i){
+          var m=msgs[i];bool me=m['me']=='1';
+          return Align(
+          alignment:me?Alignment.centerRight:
+          Alignment.centerLeft,
+          child:Container(
+          margin:const EdgeInsets.only(bottom:10),
+          padding:const EdgeInsets.all(12),
+          constraints:const BoxConstraints(maxWidth:280),
+          decoration:BoxDecoration(
+          color:me?burgundy:Colors.white,
+          borderRadius:BorderRadius.circular(18),
+          border:Border.all(color:gold)),
+          child:Text(m['t']!,style:TextStyle(
+          color:me?Colors.white:Colors.black))));})),
+          Padding(padding:const EdgeInsets.all(12),
+          child:Row(children:[
+          Expanded(child:TextField(controller:chatC,
+          decoration:InputDecoration(
+          hintText:'اكتب رسالتك لـ $chatWith...',
+          filled:true,fillColor:Colors.white,
+          border:OutlineInputBorder(
+          borderRadius:BorderRadius.circular(24))))),
+          const SizedBox(width:8),
+          CircleAvatar(backgroundColor:burgundy,radius:26,
+          child:IconButton(
+          onPressed:(){
+          if(chatC.text.trim().isEmpty)return;
+          setState(()=>msgs.add(
+          {'me':'1','t':chatC.text.trim()}));
+          chatC.clear();},
+          icon:const Icon(Icons.send,color:gold)))]))]);}
           @override Widget build(BuildContext c)=>Scaffold(
           appBar:AppBar(
           title:const Text('SudaSheek | سودا شيك'),
-          actions:[IconButton(
+          actions:[
+          IconButton(
+          onPressed:()=>setState(()=>page=5),
+          icon:Badge(label:Text('${notifs.length}'),
+          child:const Icon(Icons.notifications,color:gold))),
+          IconButton(
           onPressed:()=>setState(()=>page=2),
           icon:Badge(label:Text('${cart.length}'),
           child:const Icon(Icons.shopping_bag,color:gold)))]),
           body:[market(),favPage(),cartPage(),
-          register(),delivery()][page],
+          register(),delivery(),notifPage(),chatPage()][page],
           bottomNavigationBar:NavigationBar(
           selectedIndex:page,
           onDestinationSelected:(i)=>setState(()=>page=i),
@@ -573,11 +784,19 @@ jobs:
           label:'تسجيل'),
           NavigationDestination(
           icon:Icon(Icons.delivery_dining,color:burgundy),
-          label:'توصيل')]));}
+          label:'توصيل'),
+          NavigationDestination(
+          icon:Icon(Icons.notifications,color:burgundy),
+          label:'إشعارات'),
+          NavigationDestination(
+          icon:Icon(Icons.chat,color:burgundy),
+          label:'دردشة')]));}
           class Detail extends StatefulWidget{
           final Map<String,dynamic> e;
           final Function(Map<String,dynamic>) add;
-          const Detail({super.key,required this.e,required this.add});
+          final VoidCallback chat;
+          const Detail({super.key,required this.e,
+          required this.add,required this.chat});
           @override State<Detail> createState()=>_D();}
           class _D extends State<Detail>{
           String size='M';String color='أسود';int qty=1;
@@ -635,7 +854,11 @@ jobs:
           widget.add({'n':widget.e['n'],'p':widget.e['p'],
           'size':size,'color':color,'qty':qty});
           Navigator.pop(c);},
-          child:const Text('أضف للسلة'))]))]));}
+          child:const Text('أضف للسلة')),
+          const SizedBox(height:8),
+          OutlinedButton.icon(onPressed:widget.chat,
+          icon:const Icon(Icons.chat),
+          label:const Text('دردشة مع التاجر'))]))]));}
           EOF
       - uses: subosito/flutter-action@v2
         with:
