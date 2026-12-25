@@ -19,6 +19,10 @@ jobs:
             flutter:
               sdk: flutter
             image_picker: ^1.1.2
+            url_launcher: ^6.3.0
+            geolocator: ^13.0.2
+            flutter_map: ^7.0.2
+            latlong2: ^0.9.1
           flutter:
             uses-material-design: true
           EOF
@@ -26,6 +30,10 @@ jobs:
           import 'dart:io';
           import 'package:flutter/material.dart';
           import 'package:image_picker/image_picker.dart';
+          import 'package:url_launcher/url_launcher.dart';
+          import 'package:geolocator/geolocator.dart';
+          import 'package:flutter_map/flutter_map.dart';
+          import 'package:latlong2/latlong.dart';
           const ownerPhone='+249918771997';
           const bankAcc='1497248';
           const bankName='Ahmed essam elden';
@@ -47,13 +55,32 @@ jobs:
           final fav=<int>{};
           final cart=<Map<String,dynamic>>[];
           String role='تاجر';String? imgPath;
+          bool available=true;
+          LatLng? myLoc;LatLng? pickupLoc;LatLng? custLoc;
+          String locMsg='';
           final nC=TextEditingController();
           final pC=TextEditingController();
           final cityC=TextEditingController();
+          final areaC=TextEditingController();
           final shopC=TextEditingController();
           final prodC=TextEditingController();
           final priceC=TextEditingController();
-          String regMsg='';
+          final dCityC=TextEditingController();
+          final dAreaC=TextEditingController();
+          final custPhoneC=TextEditingController();
+          final custAddrC=TextEditingController();
+          final orderC=TextEditingController();
+          String regMsg='';String dMsg='';
+          final drivers=<Map<String,dynamic>>[
+          {'n':'سائق تجريبي','ph':'+249900000010',
+          'city':'بورتسودان','area':'وسط المدينة',
+          'v':'موتر','avail':true,'lat':19.615,'lng':37.216},
+          {'n':'سائق تجريبي 2','ph':'+249900000011',
+          'city':'أم درمان','area':'المهندسين',
+          'v':'موتر','avail':true,'lat':15.644,'lng':32.477},
+          {'n':'سائق تجريبي 3','ph':'+249900000012',
+          'city':'الخرطوم','area':'العمارات',
+          'v':'عربية','avail':true,'lat':15.560,'lng':32.540}];
           final products=<Map<String,dynamic>>[
           {'n':'عباية سوداء فاخرة','g':'نسائي','p':45000,
           'img':'https://images.unsplash.com/photo-1583391733956-6c78276477e2?w=700',
@@ -73,6 +100,37 @@ jobs:
           {'n':'جاكيت جلد','g':'رجالي','p':55000,
           'img':'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=700',
           's':'رجال الأعمال','ph':'+249900000003'}];
+          Future<LatLng?> getLoc() async{
+          bool on=await Geolocator.isLocationServiceEnabled();
+          if(!on){setState(()=>locMsg=
+          'شغّل الموقع GPS في تلفونك أول');return null;}
+          var perm=await Geolocator.checkPermission();
+          if(perm==LocationPermission.denied)
+          perm=await Geolocator.requestPermission();
+          if(perm==LocationPermission.denied||
+          perm==LocationPermission.deniedForever){
+          setState(()=>locMsg=
+          'لازم تسمح للتطبيق بالموقع');return null;}
+          var pos=await Geolocator.getCurrentPosition();
+          setState(()=>locMsg='تم تحديد الموقع بنجاح');
+          return LatLng(pos.latitude,pos.longitude);}
+          String mapLink(LatLng? l)=>l==null?'غير محدد':
+          'https://maps.google.com/?q='
+          '${l.latitude},${l.longitude}';
+          double distKm(Map<String,dynamic> e){
+          if(pickupLoc==null||e['lat']==null)return 9999;
+          return Geolocator.distanceBetween(
+          pickupLoc!.latitude,pickupLoc!.longitude,
+          e['lat'],e['lng'])/1000;}
+          Future<void> openWa(String phone,String msg) async{
+          String num=phone.replaceAll('+','')
+          .replaceAll(' ','');
+          var uri=Uri.parse(
+          'https://wa.me/$num?text=${Uri.encodeComponent(msg)}');
+          await launchUrl(uri,
+          mode:LaunchMode.externalApplication);}
+          Future<void> callPhone(String phone) async{
+          await launchUrl(Uri.parse('tel:$phone'));}
           Future<void> pick(ImageSource src) async{
           var x=await ImagePicker().pickImage(
           source:src,imageQuality:70);
@@ -199,6 +257,14 @@ jobs:
           child:TextField(controller:c,keyboardType:t,
           decoration:InputDecoration(
           labelText:label,border:const OutlineInputBorder())));
+          Widget locBtn(String label,Function(LatLng) save)=>
+          Padding(padding:const EdgeInsets.only(bottom:12),
+          child:OutlinedButton.icon(
+          onPressed:() async{
+          var l=await getLoc();
+          if(l!=null)setState(()=>save(l));},
+          icon:const Icon(Icons.my_location),
+          label:Text(label)));
           Widget register()=>ListView(
           padding:const EdgeInsets.all(16),children:[
           const Text('تسجيل حساب',
@@ -213,17 +279,38 @@ jobs:
           field(nC,'الاسم الكامل'),
           field(pC,'رقم التلفون واتساب',TextInputType.phone),
           field(cityC,'المدينة'),
+          field(areaC,'الحي'),
+          locBtn(role=='تاجر'?
+          'حدد موقع المتجر':'حدد موقعي',
+          (l)=>myLoc=l),
+          if(myLoc!=null)
+          Text('الموقع: ${myLoc!.latitude.toStringAsFixed(5)}, '
+          '${myLoc!.longitude.toStringAsFixed(5)}'),
           if(role=='تاجر')field(shopC,'اسم المتجر'),
-          if(role=='توصيل')
+          if(role=='توصيل')...[
           field(shopC,'نوع المواصلات - موتر / عربية'),
+          SwitchListTile(
+          title:const Text('أنا متاح للتوصيل'),
+          value:available,
+          onChanged:(v)=>setState(()=>available=v))],
           FilledButton(onPressed:(){
-          if(nC.text.isEmpty||pC.text.isEmpty){
-          setState(()=>regMsg='اكتب الاسم ورقم التلفون أول');
+          if(nC.text.isEmpty||pC.text.isEmpty||
+          cityC.text.isEmpty){
+          setState(()=>regMsg=
+          'اكتب الاسم ورقم التلفون والمدينة أول');
           return;}
+          if(role=='توصيل'){
+          setState(()=>drivers.insert(0,{
+          'n':nC.text,'ph':pC.text,'city':cityC.text,
+          'area':areaC.text,
+          'v':shopC.text.isEmpty?'موتر':shopC.text,
+          'avail':available,
+          'lat':myLoc?.latitude,'lng':myLoc?.longitude}));}
           setState(()=>regMsg=
           'تم تسجيل حساب $role بنجاح\n'
           'الاسم: ${nC.text}\nالتلفون: ${pC.text}\n'
-          'المدينة: ${cityC.text}\n'
+          'المدينة: ${cityC.text} - الحي: ${areaC.text}\n'
+          'الموقع: ${mapLink(myLoc)}\n'
           'للتواصل مع الإدارة: $ownerPhone');},
           child:Text('سجّل حساب $role')),
           if(regMsg.isNotEmpty)Padding(
@@ -269,6 +356,109 @@ jobs:
           imgPath=null;page=0;});
           prodC.clear();priceC.clear();},
           child:const Text('انشر المنتج'))]]);
+          Marker pin(LatLng p,Color c,IconData ic)=>Marker(
+          point:p,width:44,height:44,
+          child:Icon(ic,color:c,size:40));
+          Widget mapWidget(List<Map<String,dynamic>> near){
+          LatLng center=pickupLoc??custLoc??myLoc??
+          const LatLng(15.60,32.53);
+          return SizedBox(height:320,
+          child:ClipRRect(
+          borderRadius:BorderRadius.circular(16),
+          child:FlutterMap(
+          options:MapOptions(
+          initialCenter:center,initialZoom:12),
+          children:[
+          TileLayer(
+          urlTemplate:
+          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          userAgentPackageName:'com.sudasheek.app'),
+          MarkerLayer(markers:[
+          if(pickupLoc!=null)
+          pin(pickupLoc!,Colors.red,Icons.store),
+          if(custLoc!=null)
+          pin(custLoc!,Colors.green,Icons.person_pin_circle),
+          for(var e in near)
+          if(e['lat']!=null)
+          pin(LatLng(e['lat'],e['lng']),
+          Colors.blue,Icons.delivery_dining)])])));}
+          Widget delivery(){
+          var near=drivers.where((e)=>e['avail']==true&&
+          (dCityC.text.isEmpty||
+          e['city'].toString().contains(dCityC.text))).toList();
+          near.sort((a,b)=>distKm(a).compareTo(distKm(b)));
+          return ListView(padding:const EdgeInsets.all(16),
+          children:[
+          const Text('طلب أقرب سائق توصيل',
+          style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
+          const SizedBox(height:12),
+          field(dCityC,'مدينة التاجر'),
+          field(dAreaC,'حي التاجر - مكان الاستلام'),
+          locBtn('حدد موقع الاستلام - التاجر',
+          (l)=>pickupLoc=l),
+          field(custPhoneC,'رقم تلفون الزبون',
+          TextInputType.phone),
+          field(custAddrC,'عنوان الزبون - المدينة والحي'),
+          locBtn('حدد موقع الزبون',(l)=>custLoc=l),
+          if(locMsg.isNotEmpty)Padding(
+          padding:const EdgeInsets.only(bottom:12),
+          child:Text(locMsg)),
+          field(orderC,'تفاصيل الطلب والمبلغ'),
+          mapWidget(near),
+          const Padding(padding:EdgeInsets.symmetric(vertical:8),
+          child:Text('أحمر: التاجر - أخضر: الزبون - '
+          'أزرق: السائقين')),
+          FilledButton.icon(
+          onPressed:(){
+          if(dCityC.text.isEmpty||custPhoneC.text.isEmpty){
+          setState(()=>dMsg=
+          'اكتب مدينة التاجر ورقم الزبون أول');
+          return;}
+          String msg='طلب توصيل جديد من سودا شيك\n'
+          'مدينة التاجر: ${dCityC.text}\n'
+          'مكان الاستلام: ${dAreaC.text}\n'
+          'موقع الاستلام: ${mapLink(pickupLoc)}\n'
+          'رقم الزبون: ${custPhoneC.text}\n'
+          'عنوان الزبون: ${custAddrC.text}\n'
+          'موقع الزبون: ${mapLink(custLoc)}\n'
+          'الطلب: ${orderC.text}\n'
+          'المطلوب: أقرب سائق متاح في ${dCityC.text}';
+          openWa(ownerPhone,msg);},
+          icon:const Icon(Icons.delivery_dining),
+          label:const Text('اطلب أقرب سائق')),
+          if(dMsg.isNotEmpty)Padding(
+          padding:const EdgeInsets.only(top:12),
+          child:Text(dMsg,
+          style:const TextStyle(color:Colors.red))),
+          const SizedBox(height:24),
+          const Text('السائقين المتاحين - من الأقرب',
+          style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+          const SizedBox(height:8),
+          if(near.isEmpty)
+          const Text('ما في سائق متاح في المدينة دي هسي'),
+          for(var e in near)Card(child:ListTile(
+          leading:const CircleAvatar(
+          child:Icon(Icons.delivery_dining)),
+          title:Text('${e['n']} - ${e['v']}'),
+          subtitle:Text(
+          '${e['city']} - ${e['area']}\n${e['ph']}'
+          '${pickupLoc==null?'':'\nالمسافة: '
+          '${distKm(e).toStringAsFixed(1)} كيلو'}'),
+          isThreeLine:true,
+          trailing:Row(mainAxisSize:MainAxisSize.min,
+          children:[
+          IconButton(
+          onPressed:()=>callPhone(e['ph']),
+          icon:const Icon(Icons.call,color:Colors.green)),
+          IconButton(
+          onPressed:()=>openWa(e['ph'],
+          'سلام، عندي طلب توصيل من سودا شيك.\n'
+          'مكان الاستلام: ${dCityC.text} ${dAreaC.text}\n'
+          'موقع الاستلام: ${mapLink(pickupLoc)}\n'
+          'عنوان الزبون: ${custAddrC.text}\n'
+          'موقع الزبون: ${mapLink(custLoc)}\n'
+          'رقم الزبون: ${custPhoneC.text}'),
+          icon:const Icon(Icons.chat,color:Colors.teal))])))]);}
           Widget favPage()=>fav.isEmpty?
           const Center(child:Text('المفضلة فاضية')):
           GridView.builder(padding:const EdgeInsets.all(16),
@@ -284,7 +474,8 @@ jobs:
           onPressed:()=>setState(()=>page=2),
           icon:Badge(label:Text('${cart.length}'),
           child:const Icon(Icons.shopping_bag)))]),
-          body:[market(),favPage(),cartPage(),register()][page],
+          body:[market(),favPage(),cartPage(),
+          register(),delivery()][page],
           bottomNavigationBar:NavigationBar(
           selectedIndex:page,
           onDestinationSelected:(i)=>setState(()=>page=i),
@@ -296,7 +487,9 @@ jobs:
           NavigationDestination(
           icon:Icon(Icons.shopping_bag),label:'السلة'),
           NavigationDestination(
-          icon:Icon(Icons.person_add),label:'تسجيل')]));}
+          icon:Icon(Icons.person_add),label:'تسجيل'),
+          NavigationDestination(
+          icon:Icon(Icons.delivery_dining),label:'توصيل')]));}
           class Detail extends StatefulWidget{
           final Map<String,dynamic> e;
           final Function(Map<String,dynamic>) add;
@@ -368,6 +561,7 @@ jobs:
           flutter create --project-name sudasheek --org com.sudasheek --platforms=android .
           cp /tmp/main.dart lib/main.dart
           cp /tmp/pubspec.yaml pubspec.yaml
+          perl -0pi -e 's#</manifest>#<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.INTERNET"/></manifest>#' android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
