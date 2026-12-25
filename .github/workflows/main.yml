@@ -12,7 +12,7 @@ jobs:
           name: sudasheek
           description: SudaSheek
           publish_to: 'none'
-          version: 1.4.0+5
+          version: 1.4.1+6
           environment:
             sdk: '>=3.3.0 <4.0.0'
           dependencies:
@@ -76,9 +76,13 @@ jobs:
           borderRadius:BorderRadius.circular(18))),
           navigationBarTheme:NavigationBarThemeData(
           backgroundColor:Colors.white,
+          height:68,
           indicatorColor:gold.withOpacity(.35),
+          iconTheme:WidgetStateProperty.all(
+          const IconThemeData(size:22)),
           labelTextStyle:WidgetStateProperty.all(
-          const TextStyle(fontWeight:FontWeight.bold)))),
+          const TextStyle(fontSize:10,
+          fontWeight:FontWeight.bold,color:burgundy)))),
           home:const Directionality(
           textDirection:TextDirection.rtl,child:Home()));}
           class Home extends StatefulWidget{
@@ -767,6 +771,9 @@ jobs:
           body:[market(),favPage(),cartPage(),
           register(),delivery(),notifPage(),chatPage()][page],
           bottomNavigationBar:NavigationBar(
+          height:68,
+          labelBehavior:
+          NavigationDestinationLabelBehavior.alwaysShow,
           selectedIndex:page,
           onDestinationSelected:(i)=>setState(()=>page=i),
           destinations:const[
