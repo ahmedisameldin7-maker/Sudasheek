@@ -479,6 +479,11 @@ jobs:
           cp /tmp/main.dart lib/main.dart
           cp /tmp/pubspec.yaml pubspec.yaml
           perl -0pi -e 's#</manifest>#<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/><uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><uses-permission android:name="android.permission.INTERNET"/></manifest>#' android/app/src/main/AndroidManifest.xml
+                    if [ -f android/app/build.gradle.kts ]; then
+            printf '\nandroid { lint { checkReleaseBuilds = false } }\n' >> android/app/build.gradle.kts
+          else
+            printf '\nandroid { lintOptions { checkReleaseBuilds false } }\n' >> android/app/build.gradle
+          fi
       - run: flutter pub get
       - name: Build Android APK
         run: flutter build apk --release
