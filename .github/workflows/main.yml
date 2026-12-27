@@ -16,7 +16,7 @@ jobs:
           name: sudasheek
           description: SudaSheek
           publish_to: 'none'
-          version: 2.2.0+18
+          version: 3.0.0+19
           environment:
             sdk: '>=3.3.0 <4.0.0'
           dependencies:
@@ -31,6 +31,9 @@ jobs:
             latlong2: ^0.9.1
             shared_preferences: ^2.3.2
             crypto: ^3.0.3
+            firebase_core: ^3.6.0
+            cloud_firestore: ^5.4.4
+            firebase_auth: ^5.3.1
           flutter:
             uses-material-design: true
           EOF
@@ -47,6 +50,15 @@ jobs:
           import 'package:geolocator/geolocator.dart';
           import 'package:flutter_map/flutter_map.dart';
           import 'package:latlong2/latlong.dart';
+          import 'package:firebase_core/firebase_core.dart';
+          import 'package:cloud_firestore/cloud_firestore.dart';
+          import 'package:firebase_auth/firebase_auth.dart';
+          const fbOptions=FirebaseOptions(apiKey:'AIzaSyCpe_bxOGUEKhhsfIWqm-d7z3FBVHWGKf0',appId:'1:473794654031:android:f93021a8e2d389b32a5f3a',messagingSenderId:'473794654031',projectId:'sudasheek',storageBucket:'sudasheek.firebasestorage.app');
+          const adminUid='wjCiNTncwZfkocRPSIbatEKTvfk2';
+          bool get isAdminUser=>FirebaseAuth.instance.currentUser?.uid==adminUid;
+          FirebaseFirestore get db=>FirebaseFirestore.instance;
+          Future<void> cloudAdd(String col,Map<String,dynamic> data)async{try{await db.collection(col).add({...data,'createdAt':FieldValue.serverTimestamp()});}catch(_){}}
+          void listenSettings(void Function() refresh){db.collection('settings').doc('admin').snapshots().listen((s){var d=s.data();if(d==null)return;bankAcc=(d['bankAcc']??bankAcc).toString();bankName=(d['bankName']??bankName).toString();ownerPhone=(d['ownerPhone']??ownerPhone).toString();merchantRate=(d['merchantRate'] as num?)?.toDouble()??merchantRate;driverRate=(d['driverRate'] as num?)?.toDouble()??driverRate;refresh();},onError:(_){});}
           String ownerPhone='+249918771997';
           String bankAcc='1497248';
           String bankName='Ahmed essam elden';
@@ -56,13 +68,13 @@ jobs:
           String pct(double r)=>(r*100).toStringAsFixed((r*100)%1==0?0:1);
           String hashPass(String x)=>sha256.convert(utf8.encode('sudasheek:$x')).toString();
           Future<void> loadAdmin()async{final p=await SharedPreferences.getInstance();bankAcc=p.getString('bankAcc')??bankAcc;bankName=p.getString('bankName')??bankName;ownerPhone=p.getString('ownerPhone')??ownerPhone;merchantRate=p.getDouble('merchantRate')??merchantRate;driverRate=p.getDouble('driverRate')??driverRate;adminHash=p.getString('adminHash')??'';}
-          Future<void> saveAdmin()async{final p=await SharedPreferences.getInstance();await p.setString('bankAcc',bankAcc);await p.setString('bankName',bankName);await p.setString('ownerPhone',ownerPhone);await p.setDouble('merchantRate',merchantRate);await p.setDouble('driverRate',driverRate);await p.setString('adminHash',adminHash);}
+          Future<void> saveAdmin()async{final p=await SharedPreferences.getInstance();await p.setString('bankAcc',bankAcc);await p.setString('bankName',bankName);await p.setString('ownerPhone',ownerPhone);await p.setDouble('merchantRate',merchantRate);await p.setDouble('driverRate',driverRate);await p.setString('adminHash',adminHash);if(isAdminUser){await db.collection('settings').doc('admin').set({'bankAcc':bankAcc,'bankName':bankName,'ownerPhone':ownerPhone,'merchantRate':merchantRate,'driverRate':driverRate},SetOptions(merge:true));}}
           const burgundy=Color(0xFF6B1229);
           const darkBurgundy=Color(0xFF420A1A);
           const gold=Color(0xFFC9A227);
           const cream=Color(0xFFFFF8EE);
           const cats=['رجالي','نسائي','أحذية رجالية','أحذية نسائية','طرح','جلاليب','تياب','عبايات'];
-          void main()async{WidgetsFlutterBinding.ensureInitialized();await loadAdmin();runApp(const App());}
+          void main()async{WidgetsFlutterBinding.ensureInitialized();await loadAdmin();try{await Firebase.initializeApp(options:fbOptions);}catch(_){}runApp(const App());}
           class App extends StatelessWidget{
           const App({super.key});
           @override Widget build(BuildContext c)=>
@@ -89,6 +101,8 @@ jobs:
           class Home extends StatefulWidget{const Home({super.key});
           @override State<Home> createState()=>_S();}
           class _S extends State<Home>{
+          @override void initState(){super.initState();try{listenSettings((){if(mounted)setState((){});});
+          db.collection('products').orderBy('createdAt',descending:true).limit(100).snapshots().listen((s){if(!mounted||s.docs.isEmpty)return;setState((){for(var doc in s.docs.reversed){var d=doc.data();if(products.any((e)=>e['id']==doc.id))continue;products.insert(0,{'id':doc.id,'n':d['n']??'منتج','g':d['g']??'نسائي','p':(d['p'] as num?)?.toInt()??0,'img':d['img']??'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=700','s':d['s']??'متجر','ph':d['ph']??ownerPhone});}});},onError:(_){});}catch(_){}}
           int page=0;String tab='الكل';String q='';String prodCat='نسائي';
           String? receiptPath;String? proofPath;
           final fav=<int>{};final cart=<Map<String,dynamic>>[];
@@ -106,7 +120,7 @@ jobs:
           final cityC=TextEditingController();final areaC=TextEditingController();
           final shopC=TextEditingController();final prodC=TextEditingController();
           final priceC=TextEditingController();final dCityC=TextEditingController();
-          final dAreaC=TextEditingController();final custPhoneC=TextEditingController();
+                    final dAreaC=TextEditingController();final custPhoneC=TextEditingController();
           final custAddrC=TextEditingController();final orderC=TextEditingController();
           final feeC=TextEditingController();final cashC=TextEditingController();
           String regMsg='';String dMsg='';
@@ -118,7 +132,7 @@ jobs:
           {'n':'سائق تجريبي 2','ph':'+249900000011','city':'أم درمان','area':'المهندسين','v':'موتر','avail':true,'lat':15.644,'lng':32.477},
           {'n':'سائق تجريبي 3','ph':'+249900000012','city':'الخرطوم','area':'العمارات','v':'عربية','avail':true,'lat':15.560,'lng':32.540}];
           final products=<Map<String,dynamic>>[
-                    {'n':'عباية سوداء فاخرة','g':'عبايات','p':45000,'img':'https://images.unsplash.com/photo-1583391733956-6c78276477e2?w=700','s':'متجر الأناقة','ph':'+249900000001'},
+          {'n':'عباية سوداء فاخرة','g':'عبايات','p':45000,'img':'https://images.unsplash.com/photo-1583391733956-6c78276477e2?w=700','s':'متجر الأناقة','ph':'+249900000001'},
           {'n':'فستان سهرة','g':'نسائي','p':60000,'img':'https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=700','s':'بوتيك نور','ph':'+249900000002'},
           {'n':'بدلة كلاسيك','g':'رجالي','p':85000,'img':'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=700','s':'رجال الأعمال','ph':'+249900000003'},
           {'n':'جلابية رجالية','g':'جلاليب','p':35000,'img':'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=700','s':'الجلابية السودانية','ph':'+249900000004'},
@@ -128,7 +142,7 @@ jobs:
           {'n':'جزمة رجالية جلد','g':'أحذية رجالية','p':40000,'img':'https://images.unsplash.com/photo-1614252369475-531eba835eb1?w=700','s':'متجر الأحذية','ph':'+249900000005'},
           {'n':'كعب نسائي أنيق','g':'أحذية نسائية','p':32000,'img':'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=700','s':'بوتيك نور','ph':'+249900000002'},
           {'n':'طرحة شيفون','g':'طرح','p':12000,'img':'https://images.unsplash.com/photo-1583391733956-6c78276477e2?w=700','s':'متجر الأناقة','ph':'+249900000001'}];
-          void addNotif(String t,String b){var now=DateTime.now();
+          void addNotif(String t,String b){cloudAdd('orders',{'title':t,'body':b});var now=DateTime.now();
           setState(()=>notifs.insert(0,{'t':t,'b':b,'time':'${now.day}/${now.month} - ${now.hour}:${now.minute.toString().padLeft(2,'0')}'}));}
           Future<void> openWa(String phone,String msg) async{
           String num=phone.replaceAll('+','').replaceAll(' ','');
@@ -210,7 +224,6 @@ jobs:
           Directionality(textDirection:TextDirection.rtl,child:Detail(e:e,
           add:(m)=>setState(()=>cart.add(m)),
           chat:(){Navigator.pop(context);setState((){chatWith='التاجر';page=6;});})))),
-
           child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Expanded(child:Stack(fit:StackFit.expand,children:[prodImg(e),
           Positioned(top:6,right:6,child:Container(
@@ -222,7 +235,6 @@ jobs:
           Positioned(top:2,left:2,child:IconButton(
           onPressed:()=>setState(()=>fav.contains(i)?fav.remove(i):fav.add(i)),
           icon:Icon(fav.contains(i)?Icons.favorite:Icons.favorite_border,color:Colors.red)))])),
-
           Padding(padding:const EdgeInsets.all(10),
           child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text(e['n'],style:const TextStyle(fontWeight:FontWeight.bold,fontSize:15),maxLines:1,overflow:TextOverflow.ellipsis),
@@ -230,7 +242,7 @@ jobs:
           const SizedBox(height:4),
           Text('${e['p']} جنيه',style:const TextStyle(color:burgundy,fontSize:16,fontWeight:FontWeight.bold))]))])));}
           Widget banner()=>Container(margin:const EdgeInsets.fromLTRB(16,16,16,4),padding:const EdgeInsets.all(20),
-          decoration:BoxDecoration(gradient:const LinearGradient(colors:[darkBurgundy,burgundy]),
+                    decoration:BoxDecoration(gradient:const LinearGradient(colors:[darkBurgundy,burgundy]),
           borderRadius:BorderRadius.circular(22),border:Border.all(color:gold,width:1.6)),
           child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('سودا شيك',style:TextStyle(color:gold,fontSize:30,fontWeight:FontWeight.bold)),
@@ -238,28 +250,26 @@ jobs:
           SizedBox(height:8),Text('هدية من برّة 🎁 وهدية جماعية 👨‍👩‍👧‍👦',style:TextStyle(color:gold,fontSize:14,fontWeight:FontWeight.bold)),
           SizedBox(height:4),Text('فيديو المنتج 🎥 - مقاسك مضمون 📏',style:TextStyle(color:Colors.white,fontSize:13)),
           SizedBox(height:4),Text('رجالي - نسائي - أحذية - طرح - جلاليب - تياب - عبايات',style:TextStyle(color:gold,fontSize:13)),
-          SizedBox(height:4),Text('توصيل لكل المدن',style:TextStyle(color:Colors.white,fontSize:13))]));
+          SizedBox(height:4),Text('توصيل لكل المدن',style:TextStyle(color:Colors.white,fontSize:13))])); 
           Widget market()=>Column(children:[banner(),
-                    Padding(padding:const EdgeInsets.all(16),child:SearchBar(hintText:'فتش عن منتج أو تاجر...',
+          Padding(padding:const EdgeInsets.all(16),child:SearchBar(hintText:'فتش عن منتج أو تاجر...',
           leading:const Icon(Icons.search,color:burgundy),onChanged:(v)=>setState(()=>q=v))),
           SingleChildScrollView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:16),
           child:Row(children:[for(var v in ['الكل',...cats])Padding(padding:const EdgeInsets.only(left:8),
           child:ChoiceChip(label:Text(v),selected:tab==v,selectedColor:gold.withOpacity(.45),
           onSelected:(_)=>setState(()=>tab=v)))])),
-
           const SizedBox(height:8),
           Expanded(child:list.isEmpty?const Center(child:Text('ما في منتجات في التصنيف ده')):
           GridView.builder(padding:const EdgeInsets.all(16),
           gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,childAspectRatio:.68,crossAxisSpacing:12,mainAxisSpacing:12),
           itemCount:list.length,itemBuilder:(_,i)=>card(list[i])))]);
-
           void checkout(String method){
           if(method=='بنكك'&&receiptPath==null){
           showDialog(context:context,builder:(_)=>AlertDialog(title:const Text('إشعار الدفع 📸'),
           content:const Text('صوّر إشعار دفع بنكك بالكاميرا أو اختارو من المعرض أول، بعد داك اضغط اطلب والدفع بنكك.'),
           actions:[FilledButton(onPressed:()=>Navigator.pop(context),child:const Text('تمام'))]));return;}
           int total=cart.fold(0,(a,e)=>a+(e['p'] as int)*(e['qty'] as int));
-          int fee=(total*0.05).round();int merchant=total-fee;
+          int fee=(total*merchantRate).round();int merchant=total-fee;
           String items=cart.map((e){
           String line='${e['n']} - مقاس ${e['size']} - لون ${e['color']} - كمية ${e['qty']}';
           if(e['gift']==true){
@@ -268,14 +278,14 @@ jobs:
           return line;}).join('\n');
           bool hasGift=cart.any((e)=>e['gift']==true);
           bool hasGroup=cart.any((e)=>e['giftGroup']==true);
-          String adminMsg='إشعار سودا شيك - ${hasGroup?'هدية جماعية من برّة 👨‍👩‍👧‍👦🎁':hasGift?'طلب هدية من برّة 🎁':'طلب شراء'} $method\n$items\nالمجموع الكلي: $total جنيه\nنسبة سودا شيك من التاجر 5%: $fee جنيه\nحق التاجر بعد الخصم: $merchant جنيه${method=='بنكك'?'\n📸 صورة إشعار الدفع مرفقة مع الرسالة':''}';
+          String adminMsg='إشعار سودا شيك - ${hasGroup?'هدية جماعية من برّة 👨‍👩‍👧‍👦🎁':hasGift?'طلب هدية من برّة 🎁':'طلب شراء'} $method\n$items\nالمجموع الكلي: $total جنيه\nنسبة سودا شيك من التاجر ${pct(merchantRate)}%: $fee جنيه\nحق التاجر بعد الخصم: $merchant جنيه${method=='بنكك'?'\n📸 صورة إشعار الدفع مرفقة مع الرسالة':''}';
           addNotif(hasGroup?'هدية جماعية 🎁':hasGift?'طلب هدية من برّة 🎁':'طلب شراء $method',adminMsg);
-          String pay=method=='كاش'?'الدفع كاش عند الاستلام.\nملاحظة: نسبة سودا شيك 5% = $fee جنيه، تُسلّم للإدارة على الرقم $ownerPhone':
+          String pay=method=='كاش'?'الدفع كاش عند الاستلام.\nملاحظة: نسبة سودا شيك ${pct(merchantRate)}% = $fee جنيه، تُسلّم للإدارة على الرقم $ownerPhone':
           'تم استلام صورة إشعار الدفع 📸\nالحساب: $bankAcc - $bankName\nاضغط زر إرسال صورة الإشعار للإدارة واختار واتساب ورقم الإدارة $ownerPhone';
           showDialog(context:context,builder:(_)=>AlertDialog(
           title:Text(hasGift?'تم استلام الهدية 🎁':'إشعار إتمام العملية'),
           content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('المجموع الكلي: $total جنيه\nنسبة سودا شيك 5%: $fee جنيه\nحق التاجر بعد الخصم: $merchant جنيه\n\n$pay'),
+          Text('المجموع الكلي: $total جنيه\nنسبة سودا شيك ${pct(merchantRate)}%: $fee جنيه\nحق التاجر بعد الخصم: $merchant جنيه\n\n$pay'),
           if(method=='بنكك'&&receiptPath!=null)...[const SizedBox(height:12),
           ClipRRect(borderRadius:BorderRadius.circular(14),
           child:Image.file(File(receiptPath!),height:220,width:double.infinity,fit:BoxFit.cover))]])),
@@ -286,10 +296,9 @@ jobs:
           OutlinedButton(onPressed:()=>openWa(ownerPhone,adminMsg),child:const Text('إرسال للإدارة')),
           FilledButton(onPressed:(){Navigator.pop(context);setState((){cart.clear();receiptPath=null;});},
           child:const Text('تم'))]));}
-
           Widget cartPage(){
           int total=cart.fold(0,(a,e)=>a+(e['p'] as int)*(e['qty'] as int));
-          int fee=(total*0.05).round();
+          int fee=(total*merchantRate).round();
           if(cart.isEmpty)return const Center(child:Text('السلة فاضية'));
           return Column(children:[
           Expanded(child:ListView.builder(itemCount:cart.length,itemBuilder:(_,i){var e=cart[i];
@@ -298,11 +307,10 @@ jobs:
           subtitle:Text('مقاس ${e['size']} - لون ${e['color']} - كمية ${e['qty']}${e['gift']==true?'\n🎁 هدية إلى ${e['giftName']} - ${e['giftAddr']}':''}${e['giftGroup']==true?'\n👨‍👩‍👧‍👦 جماعية: ${e['giftPeople']}':''}'),
           isThreeLine:e['gift']==true,
           trailing:Text('${(e['p'] as int)*(e['qty'] as int)} جنيه'));})),
-
           Padding(padding:const EdgeInsets.all(16),
           child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Text('المجموع: $total جنيه',style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-          Text('نسبة سودا شيك 5%: $fee جنيه'),Text('حق التاجر: ${total-fee} جنيه'),
+          Text('نسبة سودا شيك ${pct(merchantRate)}%: $fee جنيه'),Text('حق التاجر: ${total-fee} جنيه'),
           const SizedBox(height:12),
           Card(child:Padding(padding:const EdgeInsets.all(14),
           child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -313,7 +321,6 @@ jobs:
           icon:const Icon(Icons.camera_alt),label:const Text('صوّر الإشعار'))),
           const SizedBox(width:8),Expanded(child:OutlinedButton.icon(onPressed:()=>pickReceipt(ImageSource.gallery),
           icon:const Icon(Icons.photo_library),label:const Text('من المعرض')))]),
-
           if(receiptPath!=null)...[const SizedBox(height:12),
           ClipRRect(borderRadius:BorderRadius.circular(14),
           child:Image.file(File(receiptPath!),height:200,width:double.infinity,fit:BoxFit.cover)),
@@ -321,31 +328,26 @@ jobs:
           TextButton.icon(onPressed:()=>setState(()=>receiptPath=null),
           icon:const Icon(Icons.delete,color:Colors.red),
           label:const Text('احذف الإشعار',style:TextStyle(color:Colors.red)))]]))),
-
           const SizedBox(height:10),
           FilledButton(onPressed:()=>checkout('كاش'),child:const Text('اطلب والدفع كاش')),
           const SizedBox(height:8),
           OutlinedButton(onPressed:()=>checkout('بنكك'),child:const Text('اطلب والدفع بنكك'))]))]);}
-
           Widget field(TextEditingController c,String label,[TextInputType? t])=>Padding(
           padding:const EdgeInsets.only(bottom:12),child:TextField(controller:c,keyboardType:t,
           decoration:InputDecoration(labelText:label,filled:true,fillColor:Colors.white,
           border:OutlineInputBorder(borderRadius:BorderRadius.circular(14)),
           focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),
           borderSide:const BorderSide(color:gold,width:1.6)))));
-
           Widget locBtn(String label,Function(LatLng) save)=>Padding(
           padding:const EdgeInsets.only(bottom:12),
           child:OutlinedButton.icon(onPressed:() async{var l=await getLoc();if(l!=null)setState(()=>save(l));},
           icon:const Icon(Icons.my_location),label:Text(label)));
-
           Widget register()=>ListView(padding:const EdgeInsets.all(16),children:[
           const Text('تسجيل حساب',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold,color:burgundy)),
           const SizedBox(height:12),
           Wrap(spacing:8,children:[for(var v in ['تاجر','توصيل'])
           ChoiceChip(label:Text('حساب $v'),selected:role==v,selectedColor:gold.withOpacity(.45),
           onSelected:(_)=>setState(()=>role=v))]),
-
           const SizedBox(height:16),
           field(nC,'الاسم الكامل'),field(pC,'رقم التلفون واتساب',TextInputType.phone),
           field(cityC,'المدينة'),field(areaC,'الحي'),
@@ -359,11 +361,10 @@ jobs:
           docBox('ترخيص المركبة',vehPath,(p)=>vehPath=p),
           SwitchListTile(title:const Text('أنا متاح للتوصيل'),activeColor:burgundy,value:available,
           onChanged:(v)=>setState(()=>available=v))],
-
           const Text('المستندات للإدارة بس، ما بتظهر للناس في التطبيق',style:TextStyle(color:Colors.grey,fontSize:12)),
           const SizedBox(height:12),
           FilledButton(onPressed:(){
-          if(nC.text.isEmpty||pC.text.isEmpty||cityC.text.isEmpty){
+                    if(nC.text.isEmpty||pC.text.isEmpty||cityC.text.isEmpty){
           setState(()=>regMsg='اكتب الاسم ورقم التلفون والمدينة أول');return;}
           if(role=='تاجر'&&docPath==null){setState(()=>regMsg='ارفع مستند التاجر أول عشان تكمل التسجيل');return;}
           if(role=='توصيل'&&licPath==null){setState(()=>regMsg='ارفع رخصة القيادة أول عشان تكمل التسجيل');return;}
@@ -371,14 +372,12 @@ jobs:
           if(role=='توصيل')setState(()=>drivers.insert(0,{'n':nC.text,'ph':pC.text,'city':cityC.text,'area':areaC.text,
           'v':shopC.text.isEmpty?'موتر':shopC.text,'avail':available,'lat':myLoc?.latitude,'lng':myLoc?.longitude}));
           String docs=role=='تاجر'?'مستند التاجر مرفوع':'رخصة القيادة وترخيص المركبة مرفوعين';
-                    String adminMsg='إشعار سودا شيك - تسجيل $role جديد\nالاسم: ${nC.text}\nالتلفون: ${pC.text}\nالمدينة: ${cityC.text} - الحي: ${areaC.text}\n${role=='تاجر'?'المتجر':'المواصلات'}: ${shopC.text}\nالموقع: ${mapLink(myLoc)}\n$docs';
-          addNotif('تسجيل $role جديد',adminMsg);
+          String adminMsg='إشعار سودا شيك - تسجيل $role جديد\nالاسم: ${nC.text}\nالتلفون: ${pC.text}\nالمدينة: ${cityC.text} - الحي: ${areaC.text}\n${role=='تاجر'?'المتجر':'المواصلات'}: ${shopC.text}\nالموقع: ${mapLink(myLoc)}\n$docs';
+          addNotif('تسجيل $role جديد',adminMsg);cloudAdd('registrations',{'role':role,'name':nC.text,'phone':pC.text,'city':cityC.text,'area':areaC.text,'shop':shopC.text,'location':mapLink(myLoc)});
           setState(()=>regMsg='تم استلام طلب تسجيل حساب $role\nالاسم: ${nC.text}\nالتلفون: ${pC.text}\nالمدينة: ${cityC.text} - الحي: ${areaC.text}\nالموقع: ${mapLink(myLoc)}\nالمستندات مرفوعة وحتتراجع من الإدارة\nللتواصل مع الإدارة: $ownerPhone');
           openWa(ownerPhone,adminMsg);},child:Text('سجّل حساب $role')),
-
           if(regMsg.isNotEmpty)Padding(padding:const EdgeInsets.only(top:16),
           child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Text(regMsg)))),
-
           if(role=='تاجر')...[const SizedBox(height:24),
           const Text('إضافة منتج جديد',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold,color:burgundy)),
           const SizedBox(height:12),field(prodC,'اسم المنتج'),field(priceC,'السعر بالجنيه',TextInputType.number),
@@ -387,13 +386,11 @@ jobs:
           Wrap(spacing:8,runSpacing:8,children:[for(var v in cats)
           ChoiceChip(label:Text(v),selected:prodCat==v,selectedColor:gold.withOpacity(.45),
           onSelected:(_)=>setState(()=>prodCat=v))]),
-
           const SizedBox(height:12),
           Row(children:[Expanded(child:OutlinedButton.icon(onPressed:()=>pick(ImageSource.camera),
           icon:const Icon(Icons.camera_alt),label:const Text('صوّر بالكاميرا'))),
           const SizedBox(width:8),Expanded(child:OutlinedButton.icon(onPressed:()=>pick(ImageSource.gallery),
           icon:const Icon(Icons.photo_library),label:const Text('من المعرض')))]),
-
           if(imgPath!=null)Padding(padding:const EdgeInsets.symmetric(vertical:12),
           child:ClipRRect(borderRadius:BorderRadius.circular(16),
           child:Image.file(File(imgPath!),height:220,width:double.infinity,fit:BoxFit.cover))),
@@ -404,22 +401,19 @@ jobs:
           icon:const Icon(Icons.videocam),label:const Text('صوّر فيديو'))),
           const SizedBox(width:8),Expanded(child:OutlinedButton.icon(onPressed:()=>pickVideo(ImageSource.gallery),
           icon:const Icon(Icons.video_library),label:const Text('فيديو من المعرض')))]),
-
           if(vidPath!=null)Padding(padding:const EdgeInsets.symmetric(vertical:10),child:ProductVideo(path:vidPath!)),
           const SizedBox(height:12),
           FilledButton(onPressed:(){
           if(prodC.text.isEmpty)return;
           String adminMsg='إشعار سودا شيك - منتج جديد\nالمنتج: ${prodC.text}\nالتصنيف: $prodCat\nالسعر: ${priceC.text} جنيه\nالمتجر: ${shopC.text}\nتلفون التاجر: ${pC.text}\nفيديو المنتج: ${vidPath==null?'لا يوجد':'مرفوع 🎥'}';
-          addNotif('منتج جديد',adminMsg);
+          addNotif('منتج جديد',adminMsg);cloudAdd('products',{'n':prodC.text,'g':prodCat,'p':int.tryParse(priceC.text)??0,'img':'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=700','s':shopC.text.isEmpty?'متجرك':shopC.text,'ph':pC.text.isEmpty?ownerPhone:pC.text});
           setState((){products.insert(0,{'n':prodC.text,'g':prodCat,'p':int.tryParse(priceC.text)??0,
           'img':'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=700','file':imgPath,'video':vidPath,
           's':shopC.text.isEmpty?'متجرك':shopC.text,'ph':pC.text.isEmpty?ownerPhone:pC.text});
           imgPath=null;vidPath=null;tab=prodCat;page=0;});
           prodC.clear();priceC.clear();openWa(ownerPhone,adminMsg);},
           child:const Text('انشر المنتج'))]]);
-
           Marker pin(LatLng p,Color c,IconData ic)=>Marker(point:p,width:44,height:44,child:Icon(ic,color:c,size:40));
-
           Widget mapWidget(List<Map<String,dynamic>> near){
           LatLng center=pickupLoc??custLoc??myLoc??const LatLng(15.60,32.53);
           return SizedBox(height:320,child:ClipRRect(borderRadius:BorderRadius.circular(18),
@@ -429,7 +423,6 @@ jobs:
           if(pickupLoc!=null)pin(pickupLoc!,burgundy,Icons.store),
           if(custLoc!=null)pin(custLoc!,Colors.green,Icons.person_pin_circle),
           for(var e in near)if(e['lat']!=null)pin(LatLng(e['lat'],e['lng']),Colors.blue,Icons.delivery_dining)])])));}
-
           Widget delivery(){
           var near=drivers.where((e)=>e['avail']==true&&(dCityC.text.isEmpty||e['city'].toString().contains(dCityC.text))).toList();
           near.sort((a,b)=>distKm(a).compareTo(distKm(b)));
@@ -447,7 +440,6 @@ jobs:
           border:OutlineInputBorder(borderRadius:BorderRadius.circular(14)),
           focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),
           borderSide:const BorderSide(color:gold,width:1.6))))),
-
           if(dFee>0)Card(child:Padding(padding:const EdgeInsets.all(16),
           child:Text('رسوم التوصيل: $dFee جنيه\nحق السائق ${pct(1-driverRate)}%: $driverShare جنيه\nنسبة سودا شيك ${pct(driverRate)}%: $appDriverFee جنيه',
           style:const TextStyle(fontWeight:FontWeight.bold,color:burgundy)))),
@@ -459,7 +451,6 @@ jobs:
           String msg='إشعار سودا شيك - طلب توصيل جديد\nمدينة التاجر: ${dCityC.text}\nمكان الاستلام: ${dAreaC.text}\nموقع الاستلام: ${mapLink(pickupLoc)}\nرقم الزبون: ${custPhoneC.text}\nعنوان الزبون: ${custAddrC.text}\nموقع الزبون: ${mapLink(custLoc)}\nالطلب: ${orderC.text}\nرسوم التوصيل: $dFee جنيه\nحق السائق بعد خصم ${pct(driverRate)}%: $driverShare جنيه\nنسبة سودا شيك من السائق ${pct(driverRate)}%: $appDriverFee جنيه\nالمطلوب: أقرب سائق متاح في ${dCityC.text}';
           addNotif('طلب توصيل جديد',msg);openWa(ownerPhone,msg);},
           icon:const Icon(Icons.delivery_dining),label:const Text('اطلب أقرب سائق')),
-
           if(dMsg.isNotEmpty)Padding(padding:const EdgeInsets.only(top:12),
           child:Text(dMsg,style:const TextStyle(color:Colors.red))),
           const SizedBox(height:20),
@@ -472,12 +463,10 @@ jobs:
           icon:const Icon(Icons.camera_alt),label:const Text('صوّر التسليم'))),
           const SizedBox(width:8),Expanded(child:OutlinedButton.icon(onPressed:()=>pickProof(ImageSource.gallery),
           icon:const Icon(Icons.photo_library),label:const Text('من المعرض')))]),
-
           if(proofPath!=null)...[const SizedBox(height:12),
           ClipRRect(borderRadius:BorderRadius.circular(14),
           child:Image.file(File(proofPath!),height:200,width:double.infinity,fit:BoxFit.cover)),
           const SizedBox(height:8),const Text('تم رفع إثبات التسليم ✅',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))]]))),
-
           const SizedBox(height:24),
           const Text('السائقين المتاحين - من الأقرب',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold,color:burgundy)),
           const SizedBox(height:8),
@@ -490,32 +479,27 @@ jobs:
           trailing:Row(mainAxisSize:MainAxisSize.min,children:[
           IconButton(onPressed:()=>callPhone(e['ph']),icon:const Icon(Icons.call,color:Colors.green)),
           IconButton(onPressed:()=>setState((){chatWith='السائق';page=6;}),icon:const Icon(Icons.chat,color:burgundy))])),
-
           Padding(padding:const EdgeInsets.fromLTRB(16,0,16,16),
           child:SizedBox(width:double.infinity,
           child:FilledButton.icon(onPressed:()=>finishDelivery(e),
           icon:const Icon(Icons.check_circle),label:const Text('انتهاء التوصيل'))))]))]);}
-
           Widget favPage()=>fav.isEmpty?const Center(child:Text('المفضلة فاضية')):
           GridView.builder(padding:const EdgeInsets.all(16),
           gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,childAspectRatio:.68,crossAxisSpacing:12,mainAxisSpacing:12),
-          itemCount:fav.length,itemBuilder:(_,i)=>card(products[fav.elementAt(i)]));
-
+                    itemCount:fav.length,itemBuilder:(_,i)=>card(products[fav.elementAt(i)]));
           Widget notifPage()=>notifs.isEmpty?const Center(child:Text('ما في إشعارات لسه')):
           ListView.builder(padding:const EdgeInsets.all(16),itemCount:notifs.length,itemBuilder:(_,i){var e=notifs[i];
           return Card(child:ListTile(
           leading:const CircleAvatar(backgroundColor:burgundy,child:Icon(Icons.notifications,color:gold)),
           title:Text(e['t']!,style:const TextStyle(fontWeight:FontWeight.bold,color:burgundy)),
-                    subtitle:Text('${e['time']}\n${e['b']}'),isThreeLine:true,
+          subtitle:Text('${e['time']}\n${e['b']}'),isThreeLine:true,
           trailing:IconButton(onPressed:()=>openWa(ownerPhone,e['b']!),icon:const Icon(Icons.send,color:Colors.teal))));});
-
           Widget chatPage(){var msgs=chatMsgs[chatWith]!;
           return Column(children:[
           Padding(padding:const EdgeInsets.all(12),
           child:Wrap(spacing:8,children:[for(var v in ['الإدارة','التاجر','السائق','الزبون'])
           ChoiceChip(label:Text(v),selected:chatWith==v,selectedColor:gold.withOpacity(.45),
           onSelected:(_)=>setState(()=>chatWith=v))])),
-
           Expanded(child:ListView.builder(padding:const EdgeInsets.all(16),itemCount:msgs.length,
           itemBuilder:(_,i){var m=msgs[i];bool me=m['me']=='1';
           return Align(alignment:me?Alignment.centerRight:Alignment.centerLeft,
@@ -523,7 +507,6 @@ jobs:
           constraints:const BoxConstraints(maxWidth:280),
           decoration:BoxDecoration(color:me?burgundy:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:gold)),
           child:Text(m['t']!,style:TextStyle(color:me?Colors.white:Colors.black))));})),
-
           Padding(padding:const EdgeInsets.all(12),child:Row(children:[
           Expanded(child:TextField(controller:chatC,
           decoration:InputDecoration(hintText:'اكتب رسالتك لـ $chatWith...',filled:true,fillColor:Colors.white,
@@ -531,16 +514,14 @@ jobs:
           const SizedBox(width:8),
           CircleAvatar(backgroundColor:burgundy,radius:26,child:IconButton(onPressed:(){
           if(chatC.text.trim().isEmpty)return;
-          setState(()=>msgs.add({'me':'1','t':chatC.text.trim()}));chatC.clear();},
+          cloudAdd('chats',{'with':chatWith,'text':chatC.text.trim()});setState(()=>msgs.add({'me':'1','t':chatC.text.trim()}));chatC.clear();},
           icon:const Icon(Icons.send,color:gold)))]))]);}
-
           @override Widget build(BuildContext c)=>Scaffold(
           appBar:AppBar(title:GestureDetector(onLongPress:()=>openAdmin(context,()=>setState((){})),child:const Text('SudaSheek | سودا شيك')),actions:[
           IconButton(onPressed:()=>setState(()=>page=5),
           icon:Badge(label:Text('${notifs.length}'),child:const Icon(Icons.notifications,color:gold))),
           IconButton(onPressed:()=>setState(()=>page=2),
           icon:Badge(label:Text('${cart.length}'),child:const Icon(Icons.shopping_bag,color:gold)))]),
-
           body:[market(),favPage(),cartPage(),register(),delivery(),notifPage(),chatPage()][page],
           bottomNavigationBar:NavigationBar(height:68,labelBehavior:NavigationDestinationLabelBehavior.alwaysShow,
           selectedIndex:page,onDestinationSelected:(i)=>setState(()=>page=i),destinations:const[
@@ -551,7 +532,6 @@ jobs:
           NavigationDestination(icon:Icon(Icons.delivery_dining,color:burgundy),label:'توصيل'),
           NavigationDestination(icon:Icon(Icons.notifications,color:burgundy),label:'إشعارات'),
           NavigationDestination(icon:Icon(Icons.chat,color:burgundy),label:'دردشة')]));}
-
           class ProductVideo extends StatefulWidget{final String path;
           const ProductVideo({super.key,required this.path});
           @override State<ProductVideo> createState()=>_PV();}
@@ -567,7 +547,6 @@ jobs:
           FilledButton.icon(onPressed:()=>setState(()=>vc.value.isPlaying?vc.pause():vc.play()),
           icon:Icon(vc.value.isPlaying?Icons.pause:Icons.play_arrow),
           label:Text(vc.value.isPlaying?'وقّف الفيديو':'شغّل فيديو المنتج 🎥'))]);}}
-
           class Detail extends StatefulWidget{final Map<String,dynamic> e;
           final Function(Map<String,dynamic>) add;final VoidCallback chat;
           const Detail({super.key,required this.e,required this.add,required this.chat});
@@ -586,12 +565,10 @@ jobs:
           String s;if(w<55)s='S';else if(w<70)s='M';else if(w<85)s='L';else s='XL';
           if(h>=180&&s=='S')s='M';if(h>=185&&s=='M')s='L';
           setState((){size=s;sizeMsg='مقاسك المضمون: $s 📏\nلو المقاس طلع غلط، التبديل مجاناً أول مرة ✅';});}
-
           Widget bigImg(){
           if(widget.e['file']!=null)return Image.file(File(widget.e['file']),height:340,width:double.infinity,fit:BoxFit.cover);
           return Image.network(widget.e['img'],height:340,width:double.infinity,fit:BoxFit.cover,
           errorBuilder:(_,__,___)=>const SizedBox(height:200,child:Icon(Icons.checkroom,size:80)));}
-
           Widget giftField(TextEditingController c,String label,[TextInputType? t])=>Padding(
           padding:const EdgeInsets.only(bottom:12),
           child:TextField(controller:c,keyboardType:t,onChanged:(_)=>setState((){}),
@@ -599,7 +576,6 @@ jobs:
           border:OutlineInputBorder(borderRadius:BorderRadius.circular(14)),
           focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),
           borderSide:const BorderSide(color:gold,width:1.6)))));
-
           @override Widget build(BuildContext c)=>Scaffold(appBar:AppBar(title:Text(widget.e['n'])),
           body:ListView(children:[bigImg(),
           if(widget.e['video']!=null)Padding(padding:const EdgeInsets.all(16),child:ProductVideo(path:widget.e['video'])),
@@ -619,41 +595,36 @@ jobs:
           OutlinedButton.icon(onPressed:suggestSize,icon:const Icon(Icons.straighten),label:const Text('احسب مقاسي')),
           if(sizeMsg.isNotEmpty)Padding(padding:const EdgeInsets.only(top:10),
           child:Text(sizeMsg,style:const TextStyle(fontWeight:FontWeight.bold,color:burgundy)))]))),
-
           const SizedBox(height:16),const Text('المقاس',style:TextStyle(fontWeight:FontWeight.bold)),
           Wrap(spacing:8,children:[for(var v in ['S','M','L','XL','40','41','42','43','44','45'])
           ChoiceChip(label:Text(v),selected:size==v,selectedColor:gold.withOpacity(.45),
           onSelected:(_)=>setState(()=>size=v))]),
-
           const SizedBox(height:12),const Text('اللون',style:TextStyle(fontWeight:FontWeight.bold)),
           Wrap(spacing:8,children:[for(var v in ['أسود','أبيض','أحمر','كحلي'])
           ChoiceChip(label:Text(v),selected:color==v,selectedColor:gold.withOpacity(.45),
           onSelected:(_)=>setState(()=>color=v))]),
-
           Row(children:[const Text('الكمية',style:TextStyle(fontWeight:FontWeight.bold)),
           IconButton(onPressed:()=>setState(()=>qty=qty>1?qty-1:1),icon:const Icon(Icons.remove,color:burgundy)),
           Text('$qty'),IconButton(onPressed:()=>setState(()=>qty++),icon:const Icon(Icons.add,color:burgundy))]),
           const SizedBox(height:12),
           Card(child:SwitchListTile(secondary:const Icon(Icons.card_giftcard,color:burgundy,size:30),
-          title:const Text('هدية من برّة 🎁',style:TextStyle(fontWeight:FontWeight.bold,color:burgundy,fontSize:17)),
+                    title:const Text('هدية من برّة 🎁',style:TextStyle(fontWeight:FontWeight.bold,color:burgundy,fontSize:17)),
           subtitle:const Text('أهديها لزول في السودان ونوصّلها لحدي الباب مع كرت هدية'),
           activeColor:burgundy,value:gift,onChanged:(v)=>setState((){gift=v;if(!v)giftGroup=false;}))),
           if(gift)...[const SizedBox(height:14),
-                    giftField(giftNameC,'اسم الزول الحتصلو الهدية'),
+          giftField(giftNameC,'اسم الزول الحتصلو الهدية'),
           giftField(giftPhoneC,'رقم تلفون المستلم',TextInputType.phone),
           giftField(giftAddrC,'المدينة والحي - عنوان المستلم'),giftField(giftNoteC,'كلام كرت الهدية'),
           Card(child:SwitchListTile(secondary:const Icon(Icons.family_restroom,color:burgundy,size:30),
           title:const Text('هدية جماعية 👨‍👩‍👧‍👦',style:TextStyle(fontWeight:FontWeight.bold,color:burgundy,fontSize:17)),
           subtitle:const Text('كم مغترب يشتركوا في الهدية، واسمهم كلهم في الكرت'),
           activeColor:burgundy,value:giftGroup,onChanged:(v)=>setState(()=>giftGroup=v))),
-
           if(giftGroup)...[const SizedBox(height:14),
           giftField(giftPeopleC,'أسماء المشتركين - مثال: أحمد، محمد، سارة'),
           giftField(giftCountC,'عدد المشتركين',TextInputType.number),
           Card(color:gold.withOpacity(.18),child:Padding(padding:const EdgeInsets.all(14),
           child:Text('سعر الهدية: ${(widget.e['p'] as int)*qty} جنيه\nعدد المشتركين: $giftCount\nكل واحد يدفع: $giftShare جنيه',
           style:const TextStyle(fontWeight:FontWeight.bold,color:burgundy,fontSize:16))))]],
-
           if(giftMsg.isNotEmpty)Padding(padding:const EdgeInsets.only(bottom:12),
           child:Text(giftMsg,style:const TextStyle(color:Colors.red,fontWeight:FontWeight.bold))),
           const SizedBox(height:8),
@@ -670,30 +641,27 @@ jobs:
           'giftPeople':giftPeopleC.text.trim(),'giftCount':giftCount,'giftShare':giftShare,
           'giftNote':giftNoteC.text.trim().isEmpty?'هدية من سودا شيك 🎁':giftNoteC.text.trim()});
           Navigator.pop(c);}),
-
           const SizedBox(height:8),
           OutlinedButton.icon(onPressed:widget.chat,icon:const Icon(Icons.chat),label:const Text('دردشة مع التاجر'))]))]));}
 
           Future<void> openAdmin(BuildContext context,VoidCallback refresh)async{
-          final first=adminHash.isEmpty;final c1=TextEditingController();final c2=TextEditingController();
-          final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-          title:Text(first?'إنشاء كلمة سر الإدارة':'دخول الإدارة'),
-          content:Column(mainAxisSize:MainAxisSize.min,children:[
-          TextField(controller:c1,obscureText:true,decoration:const InputDecoration(labelText:'كلمة السر')),
-          if(first)TextField(controller:c2,obscureText:true,decoration:const InputDecoration(labelText:'تأكيد كلمة السر'))]),
-          actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('إلغاء')),
-          ElevatedButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(first?'إنشاء':'دخول'))]));
-          if(ok!=true)return;
           void snack(String x)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(x)));
-          if(first){
-          if(c1.text.length<4){snack('كلمة السر لازم تكون 4 خانات على الأقل');return;}
-          if(c1.text!=c2.text){snack('كلمتا السر ما متطابقات');return;}
-          adminHash=hashPass(c1.text);await saveAdmin();
-          }else if(hashPass(c1.text)!=adminHash){snack('كلمة السر غلط');return;}
+          if(!isAdminUser){
+          final em=TextEditingController();final pw=TextEditingController();
+          final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+          title:const Text('دخول الإدارة'),
+          content:Column(mainAxisSize:MainAxisSize.min,children:[
+          TextField(controller:em,keyboardType:TextInputType.emailAddress,decoration:const InputDecoration(labelText:'إيميل الإدارة')),
+          TextField(controller:pw,obscureText:true,decoration:const InputDecoration(labelText:'كلمة السر'))]),
+          actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('إلغاء')),
+          ElevatedButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('دخول'))]));
+          if(ok!=true)return;
+          try{await FirebaseAuth.instance.signInWithEmailAndPassword(email:em.text.trim(),password:pw.text);}
+          catch(_){snack('الإيميل أو كلمة السر غلط');return;}
+          if(!isAdminUser){await FirebaseAuth.instance.signOut();snack('الحساب ده ما حساب الإدارة');return;}}
           if(!context.mounted)return;
           await Navigator.push(context,MaterialPageRoute(builder:(_)=>AdminPage(refresh:refresh)));
           refresh();}
-
           class AdminPage extends StatefulWidget{final VoidCallback refresh;const AdminPage({super.key,required this.refresh});@override State<AdminPage> createState()=>_AdminPageState();}
           class _AdminPageState extends State<AdminPage>{
           late final acc=TextEditingController(text:bankAcc);
@@ -712,11 +680,10 @@ jobs:
           actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('إلغاء')),
           ElevatedButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('حفظ'))]));
           if(ok!=true)return;
-          if(hashPass(cur.text)!=adminHash){snack('كلمة السر الحالية غلط');return;}
+          try{var u=FirebaseAuth.instance.currentUser!;await u.reauthenticateWithCredential(EmailAuthProvider.credential(email:u.email!,password:cur.text));}catch(_){snack('كلمة السر الحالية غلط');return;}
           if(neu.text.length<4){snack('الجديدة لازم تكون 4 خانات على الأقل');return;}
           if(neu.text!=con.text){snack('الجديدة والتأكيد ما متطابقات');return;}
-          adminHash=hashPass(neu.text);await saveAdmin();snack('اتغيرت كلمة السر، الجديدة شغالة من هسي');}
-
+          try{await FirebaseAuth.instance.currentUser!.updatePassword(neu.text);snack('اتغيرت كلمة السر، الجديدة شغالة من هسي');}catch(_){snack('ما اتغيرت، جرّب تاني');}}
           @override Widget build(BuildContext c)=>Scaffold(
           appBar:AppBar(title:const Text('إعدادات الإدارة')),
           body:ListView(padding:const EdgeInsets.all(16),children:[
@@ -733,7 +700,6 @@ jobs:
           bankAcc=acc.text.trim();bankName=nm.text.trim();ownerPhone=ph.text.trim();
           merchantRate=m/100;driverRate=d/100;
           await saveAdmin();widget.refresh();snack('اتحفظت، النسب الجديدة شغالة من هسي');}),
-
           const SizedBox(height:12),
           OutlinedButton.icon(icon:const Icon(Icons.lock),label:const Text('تغيير كلمة السر'),onPressed:changePassword)]));}
 
