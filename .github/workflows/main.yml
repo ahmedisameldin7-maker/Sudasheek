@@ -274,7 +274,7 @@ jobs:
           bool hasGift=cart.any((e)=>e['gift']==true);
           bool hasGroup=cart.any((e)=>e['giftGroup']==true);
           String adminMsg='إشعار سودا شيك - ${hasGroup?'هدية جماعية من برّة 👨‍👩‍👧‍👦🎁':hasGift?'طلب هدية من برّة 🎁':'طلب شراء'} $method\n$items\nالمجموع الكلي: $total جنيه\nنسبة سودا شيك من التاجر ${pct(merchantRate)}%: $fee جنيه\nحق التاجر بعد الخصم: $merchant جنيه${method=='بنكك'?'\n📸 صورة إشعار الدفع مرفقة مع الرسالة':''}';
-          addNotif(hasGroup?'هدية جماعية 🎁':hasGift?'طلب هدية من برّة 🎁':'طلب شراء $method',adminMsg);
+          cloudAdd('orders',{'status':'بانتظار موافقة التاجر','merchantPhone':cart.isEmpty?'':cart.first['ph'],'customerPhone':account?['phone']??'','customerName':account?['name']??'','items':items,'total':total,'method':method,'createdAt':DateTime.now().millisecondsSinceEpoch});addNotif(hasGroup?'هدية جماعية 🎁':hasGift?'طلب هدية من برّة 🎁':'طلب شراء $method',adminMsg);
           String pay=method=='كاش'?'الدفع كاش عند الاستلام.\nملاحظة: نسبة سودا شيك ${pct(merchantRate)}% = $fee جنيه، تُسلّم للإدارة على الرقم $ownerPhone':
           'تم استلام صورة إشعار الدفع 📸\nالحساب: $bankAcc - $bankName\nاضغط زر إرسال صورة الإشعار للإدارة واختار واتساب ورقم الإدارة $ownerPhone';
           showDialog(context:context,builder:(_)=>AlertDialog(
@@ -418,11 +418,12 @@ jobs:
           if(pickupLoc!=null)pin(pickupLoc!,burgundy,Icons.store),
           if(custLoc!=null)pin(custLoc!,Colors.green,Icons.person_pin_circle),
           for(var e in near)if(e['lat']!=null)pin(LatLng(e['lat'],e['lng']),Colors.blue,Icons.delivery_dining)])])));}
+          Widget ordersWidget(){if(account==null)return const SizedBox();String r=account!['role']?.toString()??'';if(r!='تاجر'&&r!='توصيل')return const SizedBox();String want=r=='تاجر'?'بانتظار موافقة التاجر':'بانتظار السائق';return StreamBuilder(stream:db.collection('orders').where('status',isEqualTo:want).snapshots(),builder:(c,snap){if(!snap.hasData)return const SizedBox();var docs=snap.data!.docs.where((d)=>r!='تاجر'||normPhone((d.data()['merchantPhone']??'').toString())==normPhone((account!['phone']??'').toString())).toList();if(docs.isEmpty)return Card(child:Padding(padding:const EdgeInsets.all(14),child:Text(r=='تاجر'?'ما في طلبات منتظرة موافقتك':'ما في طلبات جاهزة للتوصيل، الطلب يظهر ليك بعد موافقة التاجر')));return Column(children:[Text(r=='تاجر'?'طلبات منتظرة موافقتك':'طلبات جاهزة للتوصيل',style:const TextStyle(fontSize:19,fontWeight:FontWeight.bold,color:burgundy)),for(var d in docs)Card(child:ListTile(title:Text('${d.data()['items']??''}'),subtitle:Text('المجموع: ${d.data()['total']} جنيه - ${d.data()['method']}\nالزبون: ${d.data()['customerName']} ${d.data()['customerPhone']}'),trailing:r=='تاجر'?FilledButton(onPressed:()async{await d.reference.update({'status':'بانتظار السائق'});addNotif('وافق التاجر على الطلب','${d.data()['items']}');},child:const Text('أوافق')):FilledButton(onPressed:()async{await d.reference.update({'status':'مع السائق','driverPhone':account!['phone']});},child:const Text('أستلم'))))]);});}
           Widget delivery(){
           var near=drivers.where((e)=>e['avail']==true&&(dCityC.text.isEmpty||e['city'].toString().contains(dCityC.text))).toList();
           near.sort((a,b)=>distKm(a).compareTo(distKm(b)));
           return ListView(padding:const EdgeInsets.all(16),children:[
-          const Text('طلب أقرب سائق توصيل',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold,color:burgundy)),
+          const Text('طلب أقرب سائق توصيل',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold,color:burgundy)),ordersWidget(),const SizedBox(height:12),
           const SizedBox(height:12),field(dCityC,'مدينة التاجر'),field(dAreaC,'حي التاجر - مكان الاستلام'),
           locBtn('حدد موقع الاستلام - التاجر',(l)=>pickupLoc=l),
           field(custPhoneC,'رقم تلفون الزبون',TextInputType.phone),field(custAddrC,'عنوان الزبون - المدينة والحي'),
