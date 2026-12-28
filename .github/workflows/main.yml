@@ -65,10 +65,10 @@ jobs:
           double merchantRate=0.05;
           double driverRate=0.05;
           String adminHash='';
-Map<String,dynamic>? account;
-String normPhone(String x){x=x.replaceAll(RegExp(r'[^0-9+]'),'');if(x.startsWith('+249'))return x;if(x.startsWith('249'))return '+$x';if(x.startsWith('0'))return '+249${x.substring(1)}';return x;}
-Future<void> saveSession()async{final p=await SharedPreferences.getInstance();if(account==null){await p.remove('account');}else{await p.setString('account',jsonEncode(account));}}
-Future<void> loadSession()async{final p=await SharedPreferences.getInstance();var a=p.getString('account');if(a!=null){try{account=Map<String,dynamic>.from(jsonDecode(a));}catch(_){}}}
+          Map<String,dynamic>? account;
+          String normPhone(String x){x=x.replaceAll(RegExp(r'[^0-9+]'),'');if(x.startsWith('+249'))return x;if(x.startsWith('249'))return '+$x';if(x.startsWith('0'))return '+249${x.substring(1)}';return x;}
+          Future<void> saveSession()async{final p=await SharedPreferences.getInstance();if(account==null){await p.remove('account');}else{await p.setString('account',jsonEncode(account));}}
+          Future<void> loadSession()async{final p=await SharedPreferences.getInstance();var a=p.getString('account');if(a!=null){try{account=Map<String,dynamic>.from(jsonDecode(a));}catch(_){}}}
           String pct(double r)=>(r*100).toStringAsFixed((r*100)%1==0?0:1);
           String hashPass(String x)=>sha256.convert(utf8.encode('sudasheek:$x')).toString();
           Future<void> loadAdmin()async{final p=await SharedPreferences.getInstance();bankAcc=p.getString('bankAcc')??bankAcc;bankName=p.getString('bankName')??bankName;ownerPhone=p.getString('ownerPhone')??ownerPhone;merchantRate=p.getDouble('merchantRate')??merchantRate;driverRate=p.getDouble('driverRate')??driverRate;adminHash=p.getString('adminHash')??'';}
