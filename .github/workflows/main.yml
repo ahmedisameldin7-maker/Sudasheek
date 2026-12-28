@@ -16,7 +16,7 @@ jobs:
           name: sudasheek
           description: SudaSheek
           publish_to: 'none'
-          version: 4.0.0+20
+          version: 4.2.0+22
           environment:
             sdk: '>=3.3.0 <4.0.0'
           dependencies:
@@ -77,7 +77,7 @@ jobs:
           const darkBurgundy=Color(0xFF420A1A);
           const gold=Color(0xFFC9A227);
           const cream=Color(0xFFFFF8EE);
-          const cats=['رجالي','نسائي','أحذية رجالية','أحذية نسائية','طرح','جلاليب','تياب','عبايات'];
+          const cats=['رجالي','نسائي','أحذية رجالية','أحذية نسائية','طرح','جلاليب','تياب','عبايات','إكسسوارات'];
           void main()async{WidgetsFlutterBinding.ensureInitialized();await loadAdmin();await loadSession();try{await Firebase.initializeApp(options:fbOptions);}catch(_){}runApp(const App());}
           class App extends StatelessWidget{
           const App({super.key});
@@ -106,9 +106,9 @@ jobs:
           @override State<Home> createState()=>_S();}
           class _S extends State<Home>{
           @override void initState(){super.initState();if(account!=null){role=account!['role']??'زبون';nC.text=account!['name']??'';pC.text=account!['phone']??'';cityC.text=account!['city']??'';areaC.text=account!['area']??'';shopC.text=account!['shop']??'';}Future.delayed(const Duration(seconds:10),(){if(mounted)setState(()=>curtainOpen=false);});Future.delayed(const Duration(milliseconds:11600),(){if(mounted)setState((){curtainUp=true;bannerSmall=true;});});try{listenSettings((){if(mounted)setState((){});});
-          db.collection('products').orderBy('createdAt',descending:true).limit(100).snapshots().listen((s){if(!mounted||s.docs.isEmpty)return;setState((){for(var doc in s.docs.reversed){var d=doc.data();if(products.any((e)=>e['id']==doc.id))continue;products.insert(0,{'id':doc.id,'n':d['n']??'منتج','g':d['g']??'نسائي','p':(d['p'] as num?)?.toInt()??0,'img':d['img']??'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=700','s':d['s']??'متجر','ph':d['ph']??ownerPhone});}});},onError:(_){});}catch(_){}}
-          int page=0;String tab='الكل';String q='';String prodCat='نسائي';
-          String? receiptPath;String? proofPath;
+          db.collection('products').orderBy('createdAt',descending:true).snapshots().listen((s){if(!mounted||s.docs.isEmpty)return;setState((){for(var doc in s.docs.reversed){var d=doc.data();if(products.any((e)=>e['id']==doc.id))continue;products.insert(0,{'id':doc.id,'n':d['n']??'منتج','g':d['g']??'نسائي','p':(d['p'] as num?)?.toInt()??0,'img':d['img']??'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=700','s':d['s']??'متجر','ph':d['ph']??ownerPhone,'qty':(d['qty'] as num?)?.toInt()??0});}});},onError:(_){});}catch(_){}}
+          int page=0;bool bought=false;String compType='مخالفة تاجر';String compMsg='';final compAgainstC=TextEditingController();final compPhoneC=TextEditingController();final compDetailsC=TextEditingController();final stockC=TextEditingController();final shopDescC=TextEditingController();String prodMsg='';String? shopLogoPath;String selShopPh='';String selShopName='';String tab='الكل';String q='';String prodCat='نسائي';
+          String? receiptPath;String? proofPath;String? delReceiptPath;
           final fav=<int>{};final cart=<Map<String,dynamic>>[];
           final notifs=<Map<String,String>>[];String chatWith='الإدارة';
           final chatMsgs=<String,List<Map<String,String>>>{
@@ -146,7 +146,7 @@ jobs:
           {'n':'جزمة رجالية جلد','g':'أحذية رجالية','p':40000,'img':'https://images.unsplash.com/photo-1614252369475-531eba835eb1?w=700','s':'متجر الأحذية','ph':'+249900000005'},
           {'n':'كعب نسائي أنيق','g':'أحذية نسائية','p':32000,'img':'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=700','s':'بوتيك نور','ph':'+249900000002'},
           {'n':'طرحة شيفون','g':'طرح','p':12000,'img':'https://images.unsplash.com/photo-1583391733956-6c78276477e2?w=700','s':'متجر الأناقة','ph':'+249900000001'}];
-          void addNotif(String t,String b){cloudAdd('orders',{'title':t,'body':b});var now=DateTime.now();
+          void addNotif(String t,String b){cloudAdd('notifications',{'title':t,'body':b,'forAdminOnly':true,'createdAt':DateTime.now().millisecondsSinceEpoch});var now=DateTime.now();
           setState(()=>notifs.insert(0,{'t':t,'b':b,'time':'${now.day}/${now.month} - ${now.hour}:${now.minute.toString().padLeft(2,'0')}'}));}
           Future<void> openWa(String phone,String msg) async{
           String num=phone.replaceAll('+','').replaceAll(' ','');
@@ -193,6 +193,8 @@ jobs:
           Future<void> pickReceipt(ImageSource src) async{
           var x=await ImagePicker().pickImage(source:src,imageQuality:80,maxWidth:1600);
           if(x!=null)setState(()=>receiptPath=x.path);}
+          Future<void> pickDelReceipt(ImageSource src) async{var x=await ImagePicker().pickImage(source:src,imageQuality:80,maxWidth:1600);if(x!=null)setState(()=>delReceiptPath=x.path);}
+          Future<void> pickShopLogo(ImageSource src) async{var x=await ImagePicker().pickImage(source:src,imageQuality:80,maxWidth:1000);if(x!=null)setState(()=>shopLogoPath=x.path);}
           Future<void> pickProof(ImageSource src) async{
           var x=await ImagePicker().pickImage(source:src,imageQuality:70,maxWidth:1400);
           if(x!=null)setState(()=>proofPath=x.path);}
@@ -221,7 +223,7 @@ jobs:
           return Image.network(e['img'],fit:BoxFit.cover,
           errorBuilder:(_,__,___)=>const Center(child:Icon(Icons.checkroom,size:60)));}
           List<Map<String,dynamic>> get list=>products.where((e)=>
-          (tab=='الكل'||e['g']==tab)&&(q.isEmpty||e['n'].toString().contains(q))).toList();
+          (selShopPh.isEmpty||normPhone(e['ph'].toString())==normPhone(selShopPh))&&(tab=='الكل'||e['g']==tab)&&(q.isEmpty||e['n'].toString().contains(q))).toList();
           Widget card(Map<String,dynamic> e){int i=products.indexOf(e);
           return Card(clipBehavior:Clip.antiAlias,child:InkWell(
           onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>
@@ -244,11 +246,12 @@ jobs:
           Text(e['n'],style:const TextStyle(fontWeight:FontWeight.bold,fontSize:15),maxLines:1,overflow:TextOverflow.ellipsis),
           Text('${e['s']} - ${e['ph']}',style:const TextStyle(fontSize:11,color:Colors.grey)),
           const SizedBox(height:4),
-          Text('${e['p']} جنيه',style:const TextStyle(color:burgundy,fontSize:16,fontWeight:FontWeight.bold))]))])));}
+          Text('${e['p']} جنيه',style:const TextStyle(color:burgundy,fontSize:16,fontWeight:FontWeight.bold)),if((e['qty']??0)>0)Text('المتوفر: ${e['qty']}',style:const TextStyle(color:Colors.green,fontSize:12,fontWeight:FontWeight.bold)),TextButton.icon(onPressed:()=>setState((){selShopPh=e['ph'].toString();selShopName=e['s'].toString();tab='الكل';page=0;}),icon:const Icon(Icons.store,size:16,color:burgundy),label:Text('محل ${e['s']}',style:const TextStyle(color:burgundy,fontSize:12,fontWeight:FontWeight.bold))),const SizedBox(height:4),SizedBox(width:double.infinity,child:FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:gold,foregroundColor:darkBurgundy,padding:const EdgeInsets.symmetric(vertical:9)),icon:const Icon(Icons.shopping_cart,size:18),label:const Text('اشتري الآن',style:TextStyle(fontWeight:FontWeight.bold)),onPressed:(){setState(()=>cart.add({'n':e['n'],'p':e['p'],'ph':e['ph'],'size':'حسب المتاح','color':'حسب الصورة','qty':1,'gift':false,'giftGroup':false}));ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('اتضاف ${e['n']} للسلة ✅')));setState(()=>page=2);})),TextButton.icon(onPressed:(){setState((){compType='مخالفة منتج';compAgainstC.text='${e['n']} - ${e['s']}';compPhoneC.text=e['ph'].toString();page=bought?4:3;});},icon:const Icon(Icons.flag,color:Colors.red,size:16),label:const Text('بلّغ عن مخالفة',style:TextStyle(color:Colors.red,fontSize:12))) ]))])));}
+          List<Map<String,dynamic>> tabs(){String r=isAdminUser?'إدارة':(account?['role']?.toString()??'');if(r=='تاجر')return [{'w':myShopPage(),'l':'محلي','i':Icons.store},{'w':market(),'l':'السوق','i':Icons.storefront},{'w':delivery(),'l':'طلباتي','i':Icons.receipt_long},{'w':register(),'l':'بضاعتي','i':Icons.add_box},{'w':chatPage(),'l':'دردشة','i':Icons.chat}];if(r=='توصيل')return [{'w':delivery(),'l':'التوصيل','i':Icons.delivery_dining},{'w':market(),'l':'السوق','i':Icons.storefront},{'w':register(),'l':'حسابي','i':Icons.person},{'w':chatPage(),'l':'دردشة','i':Icons.chat}];if(r=='إدارة')return [{'w':AdminPage(refresh:()=>setState((){})),'l':'الإدارة','i':Icons.admin_panel_settings},{'w':market(),'l':'السوق','i':Icons.storefront},{'w':delivery(),'l':'التوصيل','i':Icons.delivery_dining},{'w':register(),'l':'حسابي','i':Icons.person},{'w':chatPage(),'l':'دردشة','i':Icons.chat}];return [{'w':market(),'l':'السوق','i':Icons.storefront},{'w':favPage(),'l':'المفضلة','i':Icons.favorite},{'w':cartPage(),'l':'السلة','i':Icons.shopping_bag},if(bought){'w':delivery(),'l':'التوصيل','i':Icons.delivery_dining},{'w':complaintPage(),'l':'شكوى','i':Icons.flag},{'w':register(),'l':'حسابي','i':Icons.person},{'w':chatPage(),'l':'دردشة','i':Icons.chat}];}
           Widget banner()=>AnimatedContainer(duration:const Duration(milliseconds:700),height:bannerSmall?92:205,margin:const EdgeInsets.fromLTRB(16,14,16,2),clipBehavior:Clip.antiAlias,decoration:BoxDecoration(gradient:const LinearGradient(colors:[darkBurgundy,burgundy]),borderRadius:BorderRadius.circular(22),border:Border.all(color:gold,width:1.6)),child:Stack(children:[Positioned.fill(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('سودا شيك',style:TextStyle(color:gold,fontSize:30,fontWeight:FontWeight.bold)),const Text('أناقة سودانية توصلك لحدي بابك',style:TextStyle(color:Colors.white,fontSize:15)),if(!bannerSmall)...[const SizedBox(height:8),const Text('هدية من برّة 🎁 وهدية جماعية 👨‍👩‍👧‍👦',style:TextStyle(color:gold,fontSize:14,fontWeight:FontWeight.bold)),const SizedBox(height:4),const Text('فيديو المنتج 🎥 - مقاسك مضمون 📏',style:TextStyle(color:Colors.white,fontSize:13)),const SizedBox(height:4),const Text('رجالي - نسائي - أحذية - طرح - جلاليب - تياب - عبايات',style:TextStyle(color:gold,fontSize:13)),const SizedBox(height:4),const Text('توصيل لكل المدن',style:TextStyle(color:Colors.white,fontSize:13))]]))),AnimatedPositioned(duration:const Duration(milliseconds:1300),curve:Curves.easeInOut,top:curtainUp?-230:0,bottom:curtainUp?230:0,right:curtainOpen?-215:0,width:200,child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0xFF420A1A),burgundy,Color(0xFF8A1838),burgundy],stops:[0,.35,.65,1]),border:Border(left:BorderSide(color:gold,width:3))))),AnimatedPositioned(duration:const Duration(milliseconds:1300),curve:Curves.easeInOut,top:curtainUp?-230:0,bottom:curtainUp?230:0,left:curtainOpen?-215:0,width:200,child:Container(decoration:const BoxDecoration(gradient:LinearGradient(colors:[burgundy,Color(0xFF8A1838),burgundy,Color(0xFF420A1A)],stops:[0,.35,.65,1]),border:Border(right:BorderSide(color:gold,width:3))))),Positioned(top:0,left:0,right:0,child:Container(height:7,color:gold))]));
           Widget market()=>Column(children:[banner(),
-          Padding(padding:const EdgeInsets.fromLTRB(16,8,16,6),child:SearchBar(hintText:'فتش عن منتج أو تاجر...',
-          leading:const Icon(Icons.search,color:burgundy),onChanged:(v)=>setState(()=>q=v))),
+          Padding(padding:const EdgeInsets.fromLTRB(16,8,16,6),child:SearchBar(hintText:'فتش في السوق عن منتج أو محل...',
+          leading:const Icon(Icons.search,color:burgundy),onChanged:(v)=>setState(()=>q=v))),shopsStrip(),if(selShopPh.isNotEmpty)Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Row(children:[Expanded(child:shopHeader(selShopPh,selShopName)),IconButton(onPressed:()=>setState((){selShopPh='';selShopName='';}),icon:const Icon(Icons.close,color:Colors.red))])),
           SingleChildScrollView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:16),
           child:Row(children:[for(var v in ['الكل',...cats])Padding(padding:const EdgeInsets.only(left:8),
           child:ChoiceChip(label:Text(v),selected:tab==v,selectedColor:gold.withOpacity(.45),
@@ -256,7 +259,7 @@ jobs:
           const SizedBox(height:8),
           Expanded(child:list.isEmpty?const Center(child:Text('ما في منتجات في التصنيف ده')):
           GridView.builder(padding:const EdgeInsets.all(16),
-          gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,childAspectRatio:.60,crossAxisSpacing:12,mainAxisSpacing:12),
+          gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:1,childAspectRatio:.92,crossAxisSpacing:12,mainAxisSpacing:12),
           itemCount:list.length,itemBuilder:(_,i)=>card(list[i])))]);
           void checkout(String method){if(account==null){setState(()=>page=3);ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('سجّل حسابك مرة واحدة أول عشان تطلب')));return;}
           if(method=='بنكك'&&receiptPath==null){
@@ -273,24 +276,27 @@ jobs:
           return line;}).join('\n');
           bool hasGift=cart.any((e)=>e['gift']==true);
           bool hasGroup=cart.any((e)=>e['giftGroup']==true);
-          String adminMsg='إشعار سودا شيك - ${hasGroup?'هدية جماعية من برّة 👨‍👩‍👧‍👦🎁':hasGift?'طلب هدية من برّة 🎁':'طلب شراء'} $method\n$items\nالمجموع الكلي: $total جنيه\nنسبة سودا شيك من التاجر ${pct(merchantRate)}%: $fee جنيه\nحق التاجر بعد الخصم: $merchant جنيه${method=='بنكك'?'\n📸 صورة إشعار الدفع مرفقة مع الرسالة':''}';
-          cloudAdd('orders',{'status':'بانتظار موافقة التاجر','merchantPhone':cart.isEmpty?'':cart.first['ph'],'customerPhone':account?['phone']??'','customerName':account?['name']??'','items':items,'total':total,'method':method,'createdAt':DateTime.now().millisecondsSinceEpoch});addNotif(hasGroup?'هدية جماعية 🎁':hasGift?'طلب هدية من برّة 🎁':'طلب شراء $method',adminMsg);
+          String merchantDetails=cart.map((e){var pr=products.where((x)=>normPhone(x['ph'].toString())==normPhone((e['ph']??'').toString()));String shop=pr.isEmpty?'':pr.first['s'].toString();return 'تفاصيل التاجر: $shop\nتلفون التاجر: ${e['ph']}';}).toSet().join('\n');
+          String driverDetails=drivers.where((e)=>e['avail']==true).map((e)=>'تفاصيل السائق: ${e['n']} - ${e['v']} - ${e['city']} ${e['area']} - ${e['ph']}').join('\n');
+          String adminMsg='إشعار سودا شيك - ${hasGroup?'هدية جماعية من برّة 👨‍👩‍👧‍👦🎁':hasGift?'طلب هدية من برّة 🎁':'طلب شراء'} $method\n$items\n$merchantDetails\nالسائقين المتاحين للتوصيل:\n$driverDetails\nالمجموع الكلي: $total جنيه\nنسبة سودا شيك من التاجر ${pct(merchantRate)}%: $fee جنيه\nحق التاجر بعد الخصم: $merchant جنيه${method=='بنكك'?'\n📸 صورة إشعار الدفع مرفقة مع الرسالة':''}';
+          cloudAdd('orders',{'status':'بانتظار موافقة التاجر','merchantPhone':cart.isEmpty?'':cart.first['ph'],'merchantDetails':merchantDetails,'driverDetails':driverDetails,'customerPhone':account?['phone']??'','customerName':account?['name']??'','items':items,'total':total,'method':method,'createdAt':DateTime.now().millisecondsSinceEpoch});setState(()=>bought=true);addNotif(hasGroup?'هدية جماعية 🎁':hasGift?'طلب هدية من برّة 🎁':'طلب شراء $method',adminMsg);
           String pay=method=='كاش'?'الدفع كاش عند الاستلام.\nملاحظة: نسبة سودا شيك ${pct(merchantRate)}% = $fee جنيه، تُسلّم للإدارة على الرقم $ownerPhone':
           'تم استلام صورة إشعار الدفع 📸\nالحساب: $bankAcc - $bankName\nاضغط زر إرسال صورة الإشعار للإدارة واختار واتساب ورقم الإدارة $ownerPhone';
           showDialog(context:context,builder:(_)=>AlertDialog(
           title:Text(hasGift?'تم استلام الهدية 🎁':'إشعار إتمام العملية'),
           content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('المجموع الكلي: $total جنيه\nنسبة سودا شيك ${pct(merchantRate)}%: $fee جنيه\nحق التاجر بعد الخصم: $merchant جنيه\n\n$pay'),
+          Text('المجموع الكلي: $total جنيه\n\nالسائقين المتاحين هسي بعد الشراء:\n${drivers.where((e)=>e['avail']==true).map((e)=>'${e['n']} - ${e['city']} - ${e['ph']}').join('\n')}\n\nالطلب مشى للتاجر أول، وبعد موافقتو يمشي للسائق.\n\nنسبة سودا شيك ${pct(merchantRate)}%: $fee جنيه\nحق التاجر بعد الخصم: $merchant جنيه\n\n$pay'),
           if(method=='بنكك'&&receiptPath!=null)...[const SizedBox(height:12),
           ClipRRect(borderRadius:BorderRadius.circular(14),
           child:Image.file(File(receiptPath!),height:220,width:double.infinity,fit:BoxFit.cover))]])),
           actions:[
           if(method=='بنكك'&&receiptPath!=null)OutlinedButton.icon(
-          onPressed:()=>Share.shareXFiles([XFile(receiptPath!)],text:adminMsg),
-          icon:const Icon(Icons.receipt_long),label:const Text('أرسل صورة الإشعار للإدارة')),
+          onPressed:()=>Share.shareXFiles([XFile(receiptPath!)],text:'$adminMsg\n🧾 صورة إشعار التحويل البنكي للإدارة فقط 🔒 اختار واتساب ورقم الإدارة $ownerPhone'),
+          icon:const Icon(Icons.receipt_long),label:const Text('أرسل صورة إشعار التحويل للإدارة فقط 🔒')),
           OutlinedButton(onPressed:()=>openWa(ownerPhone,adminMsg),child:const Text('إرسال للإدارة')),
           FilledButton(onPressed:(){Navigator.pop(context);setState((){cart.clear();receiptPath=null;});},
           child:const Text('تم'))]));}
+          Future<void> sendReceiptToAdmin()async{if(receiptPath==null)return;int total=cart.fold(0,(a,e)=>a+(e['p'] as int)*(e['qty'] as int));String items=cart.map((e)=>'${e['n']} - كمية ${e['qty']} - ${e['p']} جنيه').join('\n');String msg='🧾 إشعار تحويل بنكي - سودا شيك\nللإدارة فقط 🔒\nالزبون: ${account?['name']??''} - ${account?['phone']??''}\nالطلب:\n$items\nالمجموع: $total جنيه\nحوّل لحساب: $bankAcc - $bankName\nصورة الإشعار مرفقة 📸';cloudAdd('notifications',{'title':'إشعار بنكي جديد 🧾','body':msg,'customerPhone':account?['phone']??'','total':total});await Share.shareXFiles([XFile(receiptPath!)],text:'$msg\nاختار واتساب ورقم الإدارة $ownerPhone');}
           Widget cartPage(){
           int total=cart.fold(0,(a,e)=>a+(e['p'] as int)*(e['qty'] as int));
           int fee=(total*merchantRate).round();
@@ -320,6 +326,7 @@ jobs:
           ClipRRect(borderRadius:BorderRadius.circular(14),
           child:Image.file(File(receiptPath!),height:200,width:double.infinity,fit:BoxFit.cover)),
           const SizedBox(height:8),const Text('تم رفع إشعار الدفع ✅',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold)),
+          const SizedBox(height:8),FilledButton.icon(onPressed:sendReceiptToAdmin,icon:const Icon(Icons.send),label:const Text('أرسل الإشعار البنكي للإدارة 🧾')),OutlinedButton.icon(onPressed:(){int total=cart.fold(0,(a,e)=>a+(e['p'] as int)*(e['qty'] as int));openWa(ownerPhone,'🧾 أرسلت إشعار تحويل بنكي للإدارة\nالزبون: ${account?['name']??''} - ${account?['phone']??''}\nالمجموع: $total جنيه\nالحساب: $bankAcc - $bankName');},icon:const Icon(Icons.chat),label:const Text('كلّم الإدارة واتساب')),
           TextButton.icon(onPressed:()=>setState(()=>receiptPath=null),
           icon:const Icon(Icons.delete,color:Colors.red),
           label:const Text('احذف الإشعار',style:TextStyle(color:Colors.red)))]]))),
@@ -338,7 +345,7 @@ jobs:
           child:OutlinedButton.icon(onPressed:() async{var l=await getLoc();if(l!=null)setState(()=>save(l));},
           icon:const Icon(Icons.my_location),label:Text(label)));
           Widget register()=>ListView(padding:const EdgeInsets.all(16),children:[
-          Text(account==null?(loginMode?'دخول حسابك':'تسجيل حساب مرة واحدة'):'حسابي - ${account!['role']}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold,color:burgundy)),if(account!=null)Card(child:ListTile(leading:const CircleAvatar(backgroundColor:burgundy,child:Icon(Icons.person,color:gold)),title:Text('${account!['name']} - ${account!['role']}'),subtitle:Text('${account!['phone']} - ${account!['city']??''}'),trailing:IconButton(icon:const Icon(Icons.logout,color:Colors.red),onPressed:()async{account=null;await saveSession();setState(()=>regMsg='اتسجل خروجك، ادخل برقمك وكلمة سرك في أي وقت');}))),
+          Text(account==null?(loginMode?'دخول حسابك':'تسجيل حساب مرة واحدة'):'حسابي - ${account!['role']}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.bold,color:burgundy)),if(account!=null)Card(child:ListTile(leading:const CircleAvatar(backgroundColor:burgundy,child:Icon(Icons.person,color:gold)),title:Text('${account!['name']} - ${account!['role']}'),subtitle:Text('${account!['phone']} - ${account!['city']??''}'),trailing:IconButton(icon:const Icon(Icons.logout,color:Colors.red),onPressed:()async{account=null;cart.clear();fav.clear();bought=false;page=0;await saveSession();setState(()=>regMsg='اتسجل خروجك، ادخل برقمك وكلمة سرك في أي وقت');}))),
           const SizedBox(height:12),
           Wrap(spacing:8,children:[for(var v in ['زبون','تاجر','توصيل'])
           ChoiceChip(label:Text('حساب $v'),selected:role==v,selectedColor:gold.withOpacity(.45),
@@ -349,7 +356,7 @@ jobs:
           locBtn(role=='تاجر'?'حدد موقع المتجر':'حدد موقعي',(l)=>myLoc=l),
           if(myLoc!=null)Text('الموقع: ${myLoc!.latitude.toStringAsFixed(5)}, ${myLoc!.longitude.toStringAsFixed(5)}'),
           const SizedBox(height:12),
-          if(role=='تاجر')...[field(shopC,'اسم المتجر'),
+          if(role=='تاجر')...[const Text('سجّل محلك في السوق 🏪',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold,color:burgundy)),const Text('محلك براك في السوق، وبضاعتك تنزل فيهو في خاناتها'),field(shopC,'اسم المحل'),field(shopDescC,'وصف المحل - بتبيع شنو؟'),Row(children:[Expanded(child:OutlinedButton.icon(onPressed:()=>pickShopLogo(ImageSource.camera),icon:const Icon(Icons.camera_alt),label:const Text('شعار المحل'))),const SizedBox(width:8),Expanded(child:OutlinedButton.icon(onPressed:()=>pickShopLogo(ImageSource.gallery),icon:const Icon(Icons.photo_library),label:const Text('شعار من المعرض')))]),if(shopLogoPath!=null)Padding(padding:const EdgeInsets.symmetric(vertical:10),child:ClipRRect(borderRadius:BorderRadius.circular(16),child:Image.file(File(shopLogoPath!),height:160,width:double.infinity,fit:BoxFit.cover))),
           docBox('مستند التاجر - بطاقة قومية أو جواز',docPath,(p)=>docPath=p)],
           if(role=='توصيل')...[field(shopC,'نوع المواصلات - موتر / عربية'),
           docBox('رخصة القيادة',licPath,(p)=>licPath=p),
@@ -367,16 +374,18 @@ jobs:
           'v':shopC.text.isEmpty?'موتر':shopC.text,'avail':available,'lat':myLoc?.latitude,'lng':myLoc?.longitude}));
           String docs=role=='تاجر'?'مستند التاجر مرفوع':'رخصة القيادة وترخيص المركبة مرفوعين';
           String adminMsg='إشعار سودا شيك - تسجيل $role جديد\nالاسم: ${nC.text}\nالتلفون: ${pC.text}\nالمدينة: ${cityC.text} - الحي: ${areaC.text}\n${role=='تاجر'?'المتجر':'المواصلات'}: ${shopC.text}\nالموقع: ${mapLink(myLoc)}\n$docs';
-          addNotif('تسجيل $role جديد',adminMsg);try{var ex=await db.collection('registrations').doc(docId).get();if(ex.exists){setState(()=>regMsg='الحساب ده مسجل قبل كده، اضغط دخول حسابك تحت وادخل بكلمة سرك');return;}account={'role':role,'name':nC.text,'phone':ph,'city':cityC.text,'area':areaC.text,'shop':shopC.text,'location':mapLink(myLoc),'passHash':hashPass(passC.text)};await db.collection('registrations').doc(docId).set({...account!,'createdAt':FieldValue.serverTimestamp()});await saveSession();}catch(_){setState(()=>regMsg='ما اتحفظ الحساب، راجع النت وحاول تاني');return;}
-          setState(()=>regMsg='تم استلام طلب تسجيل حساب $role\nالاسم: ${nC.text}\nالتلفون: ${pC.text}\nالمدينة: ${cityC.text} - الحي: ${areaC.text}\nالموقع: ${mapLink(myLoc)}\nالمستندات مرفوعة وحتتراجع من الإدارة\nللتواصل مع الإدارة: $ownerPhone');
-          openWa(ownerPhone,adminMsg);},child:Text(loginMode?'دخول':'سجّل حساب $role مرة واحدة')),TextButton(onPressed:()=>setState(()=>loginMode=!loginMode),child:Text(loginMode?'ما عندك حساب؟ سجّل مرة واحدة':'عندك حساب؟ دخول حسابك')),TextButton(onPressed:()=>openWa(ownerPhone,'سلام إدارة سودا شيك، نسيت كلمة سر حساب $role، رقمي المسجل: ${pC.text}'),child:const Text('نسيت كلمة السر؟ كلّم الإدارة واتساب')),
-          if(account!=null&&account!['role']==role)OutlinedButton.icon(style:OutlinedButton.styleFrom(foregroundColor:Colors.red,side:const BorderSide(color:Colors.red)),icon:const Icon(Icons.delete_forever),label:Text('حذف حسابي $role نهائياً'),onPressed:(){final c=TextEditingController();showDialog(context:context,builder:(d)=>AlertDialog(title:Text('حذف حساب $role'),content:Column(mainAxisSize:MainAxisSize.min,children:[Text(role=='تاجر'?'حيتمسح حسابك وكل منتجاتك نهائياً':'حيتمسح حسابك نهائياً'),TextField(controller:c,obscureText:true,decoration:const InputDecoration(labelText:'اكتب كلمة سرك للتأكيد'))]),actions:[TextButton(onPressed:()=>Navigator.pop(d),child:const Text('إلغاء')),FilledButton(onPressed:()async{if(hashPass(c.text)!=account!['passHash']){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('كلمة السر غلط')));return;}String ph=account!['phone'].toString();await db.collection('registrations').doc('${role}_$ph').delete();if(role=='تاجر'){final pq=await db.collection('products').where('ph',isEqualTo:ph).get();for(final doc in pq.docs){await doc.reference.delete();}products.removeWhere((e)=>normPhone(e['ph'].toString())==ph);}account=null;await saveSession();if(d.mounted)Navigator.pop(d);setState(()=>regMsg='اتمسح حسابك نهائياً');},child:const Text('حذف نهائي'))]));}),
+          addNotif('تسجيل $role جديد',adminMsg);try{var same=await db.collection('registrations').where('phone',isEqualTo:ph).get();if(same.docs.isNotEmpty){setState(()=>regMsg='رقمك ده عندو حساب ${same.docs.first.data()['role']} من قبل، زي واتساب رقم واحد حساب واحد. ادخل بحسابك القديم');return;}var ex=await db.collection('registrations').doc(docId).get();if(ex.exists){setState(()=>regMsg='الحساب ده مسجل قبل كده، اضغط دخول حسابك تحت وادخل بكلمة سرك');return;}account={'role':role,'name':nC.text,'phone':ph,'city':cityC.text,'area':areaC.text,'shop':shopC.text,'location':mapLink(myLoc),'shopDesc':shopDescC.text,'docs':'صور المستندات مرسلة للإدارة فقط 🔒','passHash':hashPass(passC.text)};await db.collection('registrations').doc(docId).set({...account!,'createdAt':FieldValue.serverTimestamp()});if(role=='تاجر')await db.collection('shops').doc(ph).set({'name':shopC.text,'desc':shopDescC.text,'owner':nC.text,'phone':ph,'city':cityC.text,'area':areaC.text,'location':mapLink(myLoc),'createdAt':FieldValue.serverTimestamp()});await saveSession();}catch(_){setState(()=>regMsg='ما اتحفظ الحساب، راجع النت وحاول تاني');return;}
+          setState(()=>regMsg='تم استلام طلب تسجيل حساب $role\nالاسم: ${nC.text}\nالتلفون: ${pC.text}\nالمدينة: ${cityC.text} - الحي: ${areaC.text}\nالموقع: ${mapLink(myLoc)}\nصور المستندات حتترسل للإدارة فقط 🔒 وحتشوفها الإدارة فقط\nللتواصل مع الإدارة: $ownerPhone');
+          var docFiles=[if(role=='تاجر'&&docPath!=null)XFile(docPath!),if(role=='تاجر'&&shopLogoPath!=null)XFile(shopLogoPath!),if(role=='توصيل'&&licPath!=null)XFile(licPath!),if(role=='توصيل'&&vehPath!=null)XFile(vehPath!)];if(docFiles.isNotEmpty){await Share.shareXFiles(docFiles,text:'$adminMsg\nصور المستندات وشعار المحل للإدارة فقط 🔒 اختار واتساب ورقم الإدارة $ownerPhone');}else{openWa(ownerPhone,adminMsg);}},child:Text(loginMode?'دخول':'سجّل حساب $role مرة واحدة')),TextButton(onPressed:()=>setState(()=>loginMode=!loginMode),child:Text(loginMode?'ما عندك حساب؟ سجّل مرة واحدة':'عندك حساب؟ دخول حسابك')),TextButton(onPressed:()=>openWa(ownerPhone,'سلام إدارة سودا شيك، نسيت كلمة سر حساب $role، رقمي المسجل: ${pC.text}'),child:const Text('نسيت كلمة السر؟ كلّم الإدارة واتساب')),
+          if(account!=null)OutlinedButton.icon(style:OutlinedButton.styleFrom(foregroundColor:Colors.red,side:const BorderSide(color:Colors.red)),icon:const Icon(Icons.delete_forever),label:Text('حذف حسابي ${account!['role']} نهائياً 🗑'),onPressed:(){final c=TextEditingController();showDialog(context:context,builder:(d)=>AlertDialog(title:Text('حذف حساب ${account!['role']}'),content:Column(mainAxisSize:MainAxisSize.min,children:[Text(account!['role']=='تاجر'?'حيتمسح حسابك ومحلك وكل بضاعتك نهائياً، وما حتقدر ترجعو':'حيتمسح حسابك نهائياً، وما حتقدر ترجعو'),TextField(controller:c,obscureText:true,decoration:const InputDecoration(labelText:'اكتب كلمة سرك للتأكيد'))]),actions:[TextButton(onPressed:()=>Navigator.pop(d),child:const Text('إلغاء')),FilledButton(onPressed:()async{if(hashPass(c.text)!=account!['passHash']){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('كلمة السر غلط')));return;}String ph=account!['phone'].toString();String myRole=account!['role'].toString();addNotif('حذف حساب 🗑','حذف $myRole حسابو\nالاسم: ${account!['name']}\nالتلفون: $ph');await db.collection('registrations').doc('${myRole}_$ph').delete();if(myRole=='تاجر'){await db.collection('shops').doc(ph).delete();{final pq=await db.collection('products').where('ph',isEqualTo:ph).get();for(final doc in pq.docs){await doc.reference.delete();}products.removeWhere((e)=>normPhone(e['ph'].toString())==ph);}}account=null;await saveSession();if(d.mounted)Navigator.pop(d);setState(()=>regMsg='اتمسح حسابك نهائياً');},child:const Text('حذف نهائي'))]));}),
           if(regMsg.isNotEmpty)Padding(padding:const EdgeInsets.only(top:16),
           child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Text(regMsg)))),
           if(account!=null&&account!['role']=='تاجر')...[const SizedBox(height:24),
-          const Text('إضافة منتج جديد',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold,color:burgundy)),
-          const SizedBox(height:12),field(prodC,'اسم المنتج'),field(priceC,'السعر بالجنيه',TextInputType.number),
-          const Text('تصنيف المنتج',style:TextStyle(fontWeight:FontWeight.bold,color:burgundy)),
+          Text('نزّل بضاعة في محلك 🏪 ${account!['shop']}',style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold,color:burgundy)),
+          Text('بضاعتك تنزل في محلك في خاناتها مهما كانت الكمية، ما في حد\nبضاعتك هسي: ${products.where((e)=>normPhone(e['ph'].toString())==normPhone(account!['phone'].toString())).length} منتج'),
+          Wrap(spacing:6,runSpacing:6,children:[for(var v in cats)Chip(label:Text('$v: ${products.where((e)=>e['g']==v&&normPhone(e['ph'].toString())==normPhone(account!['phone'].toString())).length}'))]),
+          const SizedBox(height:12),field(prodC,'اسم المنتج'),field(priceC,'السعر بالجنيه',TextInputType.number),field(stockC,'الكمية المتوفرة من المنتج ده',TextInputType.number),
+          const Text('خانة البضاعة - اختار خانته الصح',style:TextStyle(fontWeight:FontWeight.bold,color:burgundy)),
           const SizedBox(height:8),
           Wrap(spacing:8,runSpacing:8,children:[for(var v in cats)
           ChoiceChip(label:Text(v),selected:prodCat==v,selectedColor:gold.withOpacity(.45),
@@ -400,14 +409,14 @@ jobs:
           const SizedBox(height:12),
           FilledButton(onPressed:(){
           if(prodC.text.isEmpty)return;
-          String adminMsg='إشعار سودا شيك - منتج جديد\nالمنتج: ${prodC.text}\nالتصنيف: $prodCat\nالسعر: ${priceC.text} جنيه\nالمتجر: ${shopC.text}\nتلفون التاجر: ${pC.text}\nفيديو المنتج: ${vidPath==null?'لا يوجد':'مرفوع 🎥'}';
-          addNotif('منتج جديد',adminMsg);cloudAdd('products',{'n':prodC.text,'g':prodCat,'p':int.tryParse(priceC.text)??0,'img':'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=700','s':account!['shop'].toString().isEmpty?account!['name']:account!['shop'],'ph':account!['phone']});
+          String adminMsg='إشعار سودا شيك - منتج جديد\nالمنتج: ${prodC.text}\nالخانة: $prodCat\nالكمية المتوفرة: ${stockC.text}\nالسعر: ${priceC.text} جنيه\nالمتجر: ${shopC.text}\nتلفون التاجر: ${pC.text}\nفيديو المنتج: ${vidPath==null?'لا يوجد':'مرفوع 🎥'}';
+          addNotif('منتج جديد',adminMsg);cloudAdd('products',{'n':prodC.text,'g':prodCat,'p':int.tryParse(priceC.text)??0,'img':'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=700','s':account!['shop'].toString().isEmpty?account!['name']:account!['shop'],'ph':account!['phone'],'shopPhone':account!['phone'],'shopName':account!['shop'],'city':account!['city'],'area':account!['area'],'qty':int.tryParse(stockC.text)??0,'createdAt':DateTime.now().millisecondsSinceEpoch});
           setState((){products.insert(0,{'n':prodC.text,'g':prodCat,'p':int.tryParse(priceC.text)??0,
           'img':'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=700','file':imgPath,'video':vidPath,
-          's':account!['shop'].toString().isEmpty?account!['name']:account!['shop'],'ph':account!['phone']});
-          imgPath=null;vidPath=null;tab=prodCat;page=0;});
-          prodC.clear();priceC.clear();openWa(ownerPhone,adminMsg);},
-          child:const Text('انشر المنتج'))]]);
+          's':account!['shop'].toString().isEmpty?account!['name']:account!['shop'],'ph':account!['phone'],'qty':int.tryParse(stockC.text)??0});
+          imgPath=null;vidPath=null;tab=prodCat;prodMsg='نزلت في محلك خانة $prodCat ✅ نزّل البعدها طوالي، الكمية مفتوحة';});
+          prodC.clear();priceC.clear();stockC.clear();addNotif('بضاعة جديدة في محل',adminMsg);},
+          child:const Text('نزّلها في محلك ونزّل البعدها')),if(prodMsg.isNotEmpty)Padding(padding:const EdgeInsets.only(top:10),child:Text(prodMsg,style:const TextStyle(color:Colors.green,fontWeight:FontWeight.bold))),OutlinedButton.icon(onPressed:()=>setState(()=>page=0),icon:const Icon(Icons.store),label:const Text('شوف محلك وبضاعتك'))]]);
           Marker pin(LatLng p,Color c,IconData ic)=>Marker(point:p,width:44,height:44,child:Icon(ic,color:c,size:40));
           Widget mapWidget(List<Map<String,dynamic>> near){
           LatLng center=pickupLoc??custLoc??myLoc??const LatLng(15.60,32.53);
@@ -418,7 +427,31 @@ jobs:
           if(pickupLoc!=null)pin(pickupLoc!,burgundy,Icons.store),
           if(custLoc!=null)pin(custLoc!,Colors.green,Icons.person_pin_circle),
           for(var e in near)if(e['lat']!=null)pin(LatLng(e['lat'],e['lng']),Colors.blue,Icons.delivery_dining)])])));}
-          Widget ordersWidget(){if(account==null)return const SizedBox();String r=account!['role']?.toString()??'';if(r!='تاجر'&&r!='توصيل')return const SizedBox();String want=r=='تاجر'?'بانتظار موافقة التاجر':'بانتظار السائق';return StreamBuilder(stream:db.collection('orders').where('status',isEqualTo:want).snapshots(),builder:(c,snap){if(!snap.hasData)return const SizedBox();var docs=snap.data!.docs.where((d)=>r!='تاجر'||normPhone((d.data()['merchantPhone']??'').toString())==normPhone((account!['phone']??'').toString())).toList();if(docs.isEmpty)return Card(child:Padding(padding:const EdgeInsets.all(14),child:Text(r=='تاجر'?'ما في طلبات منتظرة موافقتك':'ما في طلبات جاهزة للتوصيل، الطلب يظهر ليك بعد موافقة التاجر')));return Column(children:[Text(r=='تاجر'?'طلبات منتظرة موافقتك':'طلبات جاهزة للتوصيل',style:const TextStyle(fontSize:19,fontWeight:FontWeight.bold,color:burgundy)),for(var d in docs)Card(child:ListTile(title:Text('${d.data()['items']??''}'),subtitle:Text('المجموع: ${d.data()['total']} جنيه - ${d.data()['method']}\nالزبون: ${d.data()['customerName']} ${d.data()['customerPhone']}'),trailing:r=='تاجر'?FilledButton(onPressed:()async{await d.reference.update({'status':'بانتظار السائق'});addNotif('وافق التاجر على الطلب','${d.data()['items']}');},child:const Text('أوافق')):FilledButton(onPressed:()async{await d.reference.update({'status':'مع السائق','driverPhone':account!['phone']});},child:const Text('أستلم'))))]);});}
+          bool get showDrivers=>bought||isAdminUser||(account!=null&&account!['role']=='توصيل');
+          Widget shopsStrip(){var seen=<String>{};var shops=<Map<String,dynamic>>[];for(var e in products){String ph=normPhone(e['ph'].toString());if(seen.add(ph))shops.add(e);}if(shops.isEmpty)return const SizedBox();return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Padding(padding:const EdgeInsets.fromLTRB(16,4,16,6),child:Row(children:[const Icon(Icons.storefront,color:burgundy),const SizedBox(width:6),Text('محلات السوق (${shops.length})',style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold,color:burgundy)),const Spacer(),if(selShopPh.isNotEmpty)TextButton(onPressed:()=>setState((){selShopPh='';selShopName='';}),child:const Text('كل السوق'))])),SizedBox(height:118,child:ListView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:12),children:[for(var e in shops)Padding(padding:const EdgeInsets.only(left:10),child:InkWell(onTap:()=>setState((){selShopPh=e['ph'].toString();selShopName=e['s'].toString();tab='الكل';}),child:Container(width:132,padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:selShopPh==e['ph'].toString()?gold.withOpacity(.35):Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:burgundy.withOpacity(.35))),child:Column(children:[const CircleAvatar(backgroundColor:burgundy,child:Icon(Icons.store,color:gold)),const SizedBox(height:6),Text('${e['s']}',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold,color:burgundy)),Text('${products.where((x)=>normPhone(x['ph'].toString())==normPhone(e['ph'].toString())).length} منتج',style:const TextStyle(fontSize:12))]))))]))]);}
+          Widget shopHeader(String ph,String name){var mine=products.where((e)=>normPhone(e['ph'].toString())==normPhone(ph)).toList();return Card(color:burgundy,child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[CircleAvatar(radius:28,backgroundColor:gold,child:shopLogoPath!=null&&account!=null&&normPhone(account!['phone'].toString())==normPhone(ph)?ClipOval(child:Image.file(File(shopLogoPath!),width:56,height:56,fit:BoxFit.cover)):const Icon(Icons.store,color:burgundy,size:30)),const SizedBox(width:12),Expanded(child:Text(name,style:const TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.bold)))]),const SizedBox(height:8),Text('${mine.length} منتج في المحل ده',style:const TextStyle(color:gold,fontWeight:FontWeight.bold)),Wrap(spacing:6,runSpacing:6,children:[for(var v in cats)Chip(backgroundColor:Colors.white, label:Text('$v: ${mine.where((e)=>e['g']==v).length}'))])])));}
+          Widget myShopPage(){if(account==null||account!['role']!='تاجر')return const Center(child:Text('سجّل حساب تاجر ومحلك أول'));String ph=account!['phone'].toString();String name=account!['shop'].toString().isEmpty?account!['name'].toString():account!['shop'].toString();var mine=products.where((e)=>normPhone(e['ph'].toString())==normPhone(ph)).toList();return ListView(padding:const EdgeInsets.all(16),children:[shopHeader(ph,name),const SizedBox(height:8),Text('${account!['city']} - ${account!['area']}\n${account!['shopDesc']??''}\nتلفون المحل: $ph'),const SizedBox(height:12),FilledButton.icon(onPressed:()=>setState(()=>page=3),icon:const Icon(Icons.add),label:const Text('نزّل بضاعة جديدة في محلك')),const SizedBox(height:16),const Text('بضاعتك في محلك',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold,color:burgundy)),if(mine.isEmpty)const Text('محلك فاضي لسه، نزّل أول بضاعة'),for(var v in cats)...[if(mine.any((e)=>e['g']==v))...[Padding(padding:const EdgeInsets.only(top:14,bottom:6),child:Text('خانة $v',style:const TextStyle(fontWeight:FontWeight.bold,color:burgundy,fontSize:17))),for(var e in mine.where((e)=>e['g']==v))Card(child:ListTile(leading:const Icon(Icons.shopping_bag,color:burgundy),title:Text('${e['n']}'),subtitle:Text('${e['p']} جنيه - المتوفر: ${e['qty']??0}')) )]]]);}
+          Widget driversList(){var av=drivers.where((e)=>e['avail']==true).toList();if(av.isEmpty)return const Text('ما في سائق متاح هسي');return Column(children:[for(var e in av)Card(child:ListTile(leading:const CircleAvatar(backgroundColor:burgundy,child:Icon(Icons.delivery_dining,color:gold)),title:Text('${e['n']} - ${e['v']}'),subtitle:Text('${e['city']} - ${e['area']}\n${e['ph']}'),isThreeLine:true,trailing:IconButton(onPressed:()=>callPhone(e['ph']),icon:const Icon(Icons.call,color:Colors.green))))]);}
+          Widget driversLocked()=>Card(color:gold.withOpacity(.15),child:const Padding(padding:EdgeInsets.all(16),child:Row(children:[Icon(Icons.lock,color:burgundy,size:28),SizedBox(width:10),Expanded(child:Text('السائقين يظهروا بعد الشراء بس\nاشتري أول، وبعدها يظهروا ليك وللتاجر',style:TextStyle(fontWeight:FontWeight.bold,color:burgundy)))])));
+          Widget complaintPage()=>ListView(padding:const EdgeInsets.all(16),children:[
+          const Text('رفع شكوى 🚩',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold,color:burgundy)),
+          const Text('لو في مخالفة من تاجر أو سائق أو منتج، اكتبها هنا والإدارة تشوفها طوالي'),
+          const SizedBox(height:12),
+          Wrap(spacing:8,children:[for(var v in ['مخالفة تاجر','مخالفة سائق','مخالفة منتج','سعر غلط','تأخير توصيل','أخرى'])ChoiceChip(label:Text(v),selected:compType==v,selectedColor:gold.withOpacity(.45),onSelected:(_)=>setState(()=>compType=v))]),
+          const SizedBox(height:12),
+          field(compAgainstC,'الشكوى ضد منو؟ اسم التاجر / السائق / المنتج'),
+          field(compPhoneC,'رقم تلفونو لو عارفو',TextInputType.phone),
+          Padding(padding:const EdgeInsets.only(bottom:12),child:TextField(controller:compDetailsC,maxLines:5,decoration:InputDecoration(labelText:'اكتب المخالفة حصل شنو بالتفصيل',filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14))))),
+          if(compMsg.isNotEmpty)Padding(padding:const EdgeInsets.only(bottom:12),child:Text(compMsg,style:const TextStyle(color:Colors.red,fontWeight:FontWeight.bold))),
+          FilledButton.icon(icon:const Icon(Icons.send),label:const Text('ارفع الشكوى للإدارة'),onPressed:(){
+          if(account==null){setState(()=>compMsg='سجّل حسابك مرة واحدة أول عشان ترفع شكوى');return;}
+          if(compAgainstC.text.trim().isEmpty||compDetailsC.text.trim().isEmpty){setState(()=>compMsg='اكتب الشكوى ضد منو، واكتب المخالفة بالتفصيل');return;}
+          String msg='شكوى جديدة 🚩 $compType\nضد: ${compAgainstC.text.trim()}\nرقمو: ${compPhoneC.text.trim()}\nالمخالفة: ${compDetailsC.text.trim()}\nمن الزبون: ${account!['name']} - ${account!['phone']}';
+          cloudAdd('complaints',{'type':compType,'against':compAgainstC.text.trim(),'againstPhone':compPhoneC.text.trim(),'details':compDetailsC.text.trim(),'customerName':account!['name'],'customerPhone':account!['phone'],'status':'جديدة','createdAt':DateTime.now().millisecondsSinceEpoch});
+          addNotif('شكوى جديدة 🚩',msg);
+          setState(()=>compMsg='وصلت شكواك للإدارة ✅ حيراجعوها ويتصرفوا');
+          openWa(ownerPhone,msg);})]);
+          Widget ordersWidget(){if(account==null)return const SizedBox();String r=account!['role']?.toString()??'';if(r!='تاجر'&&r!='توصيل')return const SizedBox();String want=r=='تاجر'?'بانتظار موافقة التاجر':'بانتظار السائق';return StreamBuilder(stream:db.collection('orders').where('status',isEqualTo:want).snapshots(),builder:(c,snap){if(!snap.hasData)return const SizedBox();var docs=snap.data!.docs.where((d)=>r!='تاجر'||normPhone((d.data()['merchantPhone']??'').toString())==normPhone((account!['phone']??'').toString())).toList();if(docs.isEmpty)return Card(child:Padding(padding:const EdgeInsets.all(14),child:Text(r=='تاجر'?'ما في طلبات منتظرة موافقتك':'ما في طلبات جاهزة للتوصيل، الطلب يظهر ليك بعد موافقة التاجر')));return Column(children:[Text(r=='تاجر'?'طلبات منتظرة موافقتك':'طلبات جاهزة للتوصيل',style:const TextStyle(fontSize:19,fontWeight:FontWeight.bold,color:burgundy)),for(var d in docs)Card(child:ListTile(title:Text('${d.data()['items']??''}'),subtitle:Text('المجموع: ${d.data()['total']} جنيه - ${d.data()['method']}\nالزبون: ${d.data()['customerName']} ${d.data()['customerPhone']}'),trailing:r=='تاجر'?FilledButton(onPressed:()async{await d.reference.update({'status':'بانتظار السائق'});addNotif('وافق التاجر على الطلب','${d.data()['items']}');},child:const Text('أوافق')):FilledButton(onPressed:()async{await d.reference.update({'status':'مع السائق','driverPhone':account!['phone']});},child:const Text('أستلم')))),const SizedBox(height:10),const Text('السائقين المتاحين - ظهروا بعد الشراء',style:TextStyle(fontSize:17,fontWeight:FontWeight.bold,color:burgundy)),driversList()]);});}
           Widget delivery(){
           var near=drivers.where((e)=>e['avail']==true&&(dCityC.text.isEmpty||e['city'].toString().contains(dCityC.text))).toList();
           near.sort((a,b)=>distKm(a).compareTo(distKm(b)));
@@ -439,13 +472,22 @@ jobs:
           if(dFee>0)Card(child:Padding(padding:const EdgeInsets.all(16),
           child:Text('رسوم التوصيل: $dFee جنيه\nحق السائق ${pct(1-driverRate)}%: $driverShare جنيه\nنسبة سودا شيك ${pct(driverRate)}%: $appDriverFee جنيه',
           style:const TextStyle(fontWeight:FontWeight.bold,color:burgundy)))),
-          const SizedBox(height:12),mapWidget(near),
+          const SizedBox(height:12),if(showDrivers)mapWidget(near)else driversLocked(),
           const Padding(padding:EdgeInsets.symmetric(vertical:8),child:Text('عنابي: التاجر - أخضر: الزبون - أزرق: السائقين')),
-          FilledButton.icon(onPressed:(){
+          Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          const Text('صورة إشعار التحويل البنكي 🧾',style:TextStyle(fontWeight:FontWeight.bold,color:burgundy,fontSize:17)),
+          const Text('عند التوصيل، صوّر إشعار تحويل رسوم التوصيل وحيترسل للإدارة فقط 🔒'),
+          const SizedBox(height:10),
+          Row(children:[Expanded(child:OutlinedButton.icon(onPressed:()=>pickDelReceipt(ImageSource.camera),icon:const Icon(Icons.camera_alt),label:const Text('صوّر الإشعار'))),
+          const SizedBox(width:8),Expanded(child:OutlinedButton.icon(onPressed:()=>pickDelReceipt(ImageSource.gallery),icon:const Icon(Icons.photo_library),label:const Text('من المعرض')))]),
+          if(delReceiptPath!=null)...[const SizedBox(height:10),ClipRRect(borderRadius:BorderRadius.circular(14),child:Image.file(File(delReceiptPath!),height:200,width:double.infinity,fit:BoxFit.cover)),
+          const Text('جاهز يترسل للإدارة فقط ✅',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))]]))),
+          const SizedBox(height:12),
+          FilledButton.icon(onPressed:()async{
           if(dCityC.text.isEmpty||custPhoneC.text.isEmpty){setState(()=>dMsg='اكتب مدينة التاجر ورقم الزبون أول');return;}
           if(dFee<=0){setState(()=>dMsg='اكتب رسوم التوصيل أول');return;}
-          String msg='إشعار سودا شيك - طلب توصيل جديد\nمدينة التاجر: ${dCityC.text}\nمكان الاستلام: ${dAreaC.text}\nموقع الاستلام: ${mapLink(pickupLoc)}\nرقم الزبون: ${custPhoneC.text}\nعنوان الزبون: ${custAddrC.text}\nموقع الزبون: ${mapLink(custLoc)}\nالطلب: ${orderC.text}\nرسوم التوصيل: $dFee جنيه\nحق السائق بعد خصم ${pct(driverRate)}%: $driverShare جنيه\nنسبة سودا شيك من السائق ${pct(driverRate)}%: $appDriverFee جنيه\nالمطلوب: أقرب سائق متاح في ${dCityC.text}';
-          addNotif('طلب توصيل جديد',msg);openWa(ownerPhone,msg);},
+          String msg='إشعار سودا شيك - طلب توصيل جديد\nمدينة التاجر: ${dCityC.text}\nمكان الاستلام: ${dAreaC.text}\nموقع الاستلام: ${mapLink(pickupLoc)}\nرقم الزبون: ${custPhoneC.text}\nعنوان الزبون: ${custAddrC.text}\nموقع الزبون: ${mapLink(custLoc)}\nالطلب: ${orderC.text}\nرسوم التوصيل: $dFee جنيه\nحق السائق بعد خصم ${pct(driverRate)}%: $driverShare جنيه\nنسبة سودا شيك من السائق ${pct(driverRate)}%: $appDriverFee جنيه\nالمطلوب: أقرب سائق متاح في ${dCityC.text}\nتفاصيل التاجر: ${account?['name']??''} - ${account?['shop']??''} - ${account?['phone']??''} - ${account?['city']??''} ${account?['area']??''}\nتفاصيل أقرب سائق: ${near.isEmpty?'ما في سائق متاح هسي':'${near.first['n']} - ${near.first['v']} - ${near.first['city']} ${near.first['area']} - ${near.first['ph']}'}';
+          addNotif('طلب توصيل جديد',delReceiptPath==null?msg:'$msg\n🧾 صورة إشعار التحويل البنكي مرسلة للإدارة فقط 🔒');if(delReceiptPath!=null){await Share.shareXFiles([XFile(delReceiptPath!)],text:'$msg\n🧾 صورة إشعار التحويل البنكي للإدارة فقط 🔒 اختار واتساب ورقم الإدارة $ownerPhone');}else{openWa(ownerPhone,msg);}},
           icon:const Icon(Icons.delivery_dining),label:const Text('اطلب أقرب سائق')),
           if(dMsg.isNotEmpty)Padding(padding:const EdgeInsets.only(top:12),
           child:Text(dMsg,style:const TextStyle(color:Colors.red))),
@@ -464,10 +506,10 @@ jobs:
           child:Image.file(File(proofPath!),height:200,width:double.infinity,fit:BoxFit.cover)),
           const SizedBox(height:8),const Text('تم رفع إثبات التسليم ✅',style:TextStyle(color:Colors.green,fontWeight:FontWeight.bold))]]))),
           const SizedBox(height:24),
-          const Text('السائقين المتاحين - من الأقرب',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold,color:burgundy)),
+          if(showDrivers)const Text('السائقين المتاحين - من الأقرب',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold,color:burgundy)),
           const SizedBox(height:8),
-          if(near.isEmpty)const Text('ما في سائق متاح في المدينة دي هسي'),
-          for(var e in near)Card(child:Column(children:[
+          if(showDrivers&&near.isEmpty)const Text('ما في سائق متاح في المدينة دي هسي'),
+          if(showDrivers)for(var e in near)Card(child:Column(children:[
           ListTile(leading:const CircleAvatar(backgroundColor:burgundy,child:Icon(Icons.delivery_dining,color:gold)),
           title:Text('${e['n']} - ${e['v']}'),
           subtitle:Text('${e['city']} - ${e['area']}\n${e['ph']}${pickupLoc==null?'':'\nالمسافة: ${distKm(e).toStringAsFixed(1)} كيلو'}'),
@@ -481,9 +523,9 @@ jobs:
           icon:const Icon(Icons.check_circle),label:const Text('انتهاء التوصيل'))))]))]);}
           Widget favPage()=>fav.isEmpty?const Center(child:Text('المفضلة فاضية')):
           GridView.builder(padding:const EdgeInsets.all(16),
-          gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,childAspectRatio:.60,crossAxisSpacing:12,mainAxisSpacing:12),
+          gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:1,childAspectRatio:.92,crossAxisSpacing:12,mainAxisSpacing:12),
                     itemCount:fav.length,itemBuilder:(_,i)=>card(products[fav.elementAt(i)]));
-          Widget notifPage()=>notifs.isEmpty?const Center(child:Text('ما في إشعارات لسه')):
+          Widget notifPage()=>!isAdminUser?const Center(child:Padding(padding:EdgeInsets.all(24),child:Text('الإشعارات للإدارة فقط 🔒\nما بتظهر للزبون ولا التاجر ولا السائق',textAlign:TextAlign.center,style:TextStyle(fontWeight:FontWeight.bold,color:burgundy,fontSize:17)))):notifs.isEmpty?const Center(child:Text('ما في إشعارات لسه')):
           ListView.builder(padding:const EdgeInsets.all(16),itemCount:notifs.length,itemBuilder:(_,i){var e=notifs[i];
           return Card(child:ListTile(
           leading:const CircleAvatar(backgroundColor:burgundy,child:Icon(Icons.notifications,color:gold)),
@@ -518,7 +560,7 @@ jobs:
           icon:Badge(label:Text('${notifs.length}'),child:const Icon(Icons.notifications,color:gold))),
           IconButton(onPressed:()=>setState(()=>page=2),
           icon:Badge(label:Text('${cart.length}'),child:const Icon(Icons.shopping_bag,color:gold)))]),
-          body:[market(),favPage(),cartPage(),register(),delivery(),notifPage(),chatPage()][page],
+          body:tabs()[page>=tabs().length?0:page]['w'] as Widget,
           bottomNavigationBar:NavigationBar(height:68,labelBehavior:NavigationDestinationLabelBehavior.alwaysShow,
           selectedIndex:page,onDestinationSelected:(i)=>setState(()=>page=i),destinations:const[
           NavigationDestination(icon:Icon(Icons.home,color:burgundy),label:'الرئيسية'),
@@ -631,7 +673,7 @@ jobs:
           setState(()=>giftMsg='اكتب اسم المستلم ورقم تلفونو وعنوانو أول');return;}
           if(giftGroup&&(giftPeopleC.text.trim().isEmpty||giftCount<2)){
           setState(()=>giftMsg='اكتب أسماء المشتركين، والعدد لازم يكون 2 أو أكتر');return;}
-          widget.add({'n':widget.e['n'],'p':widget.e['p'],'size':size,'color':color,'qty':qty,
+          widget.add({'n':widget.e['n'],'p':widget.e['p'],'ph':widget.e['ph'],'size':size,'color':color,'qty':qty,
           'gift':gift,'giftGroup':giftGroup,'giftName':giftNameC.text.trim(),
           'giftPhone':giftPhoneC.text.trim(),'giftAddr':giftAddrC.text.trim(),
           'giftPeople':giftPeopleC.text.trim(),'giftCount':giftCount,'giftShare':giftShare,
@@ -680,9 +722,23 @@ jobs:
           if(neu.text.length<4){snack('الجديدة لازم تكون 4 خانات على الأقل');return;}
           if(neu.text!=con.text){snack('الجديدة والتأكيد ما متطابقات');return;}
           try{await FirebaseAuth.instance.currentUser!.updatePassword(neu.text);snack('اتغيرت كلمة السر، الجديدة شغالة من هسي');}catch(_){snack('ما اتغيرت، جرّب تاني');}}
+          Widget adminSection(String col,String title,IconData icon,String Function(Map<String,dynamic>) line)=>StreamBuilder(stream:db.collection(col).snapshots(),builder:(c,snap){if(!snap.hasData)return Card(child:ListTile(title:Text(title),subtitle:const Text('بيحمّل...')));var docs=snap.data!.docs;return Card(child:ExpansionTile(leading:CircleAvatar(backgroundColor:burgundy,child:Icon(icon,color:gold)),title:Text('$title (${docs.length})',style:const TextStyle(fontWeight:FontWeight.bold,color:burgundy)),children:[if(docs.isEmpty)const ListTile(title:Text('ما في شي لسه')),for(var d in docs)ListTile(title:Text(line(d.data())),subtitle:Text(d.id),isThreeLine:true,trailing:IconButton(icon:const Icon(Icons.delete,color:Colors.red),onPressed:()async{await d.reference.delete();snack('اتحذف من $title');}))]));});
           @override Widget build(BuildContext c)=>Scaffold(
-          appBar:AppBar(title:const Text('إعدادات الإدارة')),
+          appBar:AppBar(title:const Text('الإدارة شايفة كل شي 👁')),
           body:ListView(padding:const EdgeInsets.all(16),children:[
+          const Text('الإدارة شايفة كل شي 👁',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold,color:burgundy)),
+          const Text('الإشعارات والشكاوى وكل الحسابات والمحلات والمنتجات والطلبات، بتتحدث طوالي'),
+          const SizedBox(height:12),
+          adminSection('notifications','إشعارات الإدارة فقط 🔒',Icons.notifications,(d)=>'${d['title']??''}\n${d['body']??''}'),
+          adminSection('complaints','شكاوى الزباين 🚩',Icons.flag,(d)=>'${d['type']??''} - ${d['status']??''}\nضد: ${d['against']??''} ${d['againstPhone']??''}\n${d['details']??''}\nمن: ${d['customerName']??''} ${d['customerPhone']??''}'),
+          adminSection('shops','محلات السوق 🏪',Icons.store,(d)=>'${d['name']??''}\n${d['desc']??''}\nصاحب المحل: ${d['owner']??''} - ${d['phone']??''}\n${d['city']??''} ${d['area']??''} ${d['location']??''}'),
+          adminSection('registrations','كل الحسابات - زباين وتجار وسائقين',Icons.people,(d)=>'${d['role']??''}: ${d['name']??''}\n${d['phone']??''} - ${d['city']??''} ${d['area']??''}\n${d['shop']??''} ${d['shopDesc']??''} ${d['location']??''}\n${d['docs']??''}'),
+          adminSection('products','كل المنتجات',Icons.store,(d)=>'${d['n']??''} - ${d['p']??''} جنيه\nالخانة: ${d['g']??''} - الكمية: ${d['qty']??''}\nمحل: ${d['s']??''} - تلفون التاجر: ${d['ph']??''}'),
+          adminSection('orders','كل الطلبات',Icons.receipt_long,(d)=>'${d['status']??''}\n${d['items']??''}\n${d['merchantDetails']??''}\n${d['driverDetails']??''}\nالمجموع: ${d['total']??''} - ${d['method']??''}\nالزبون: ${d['customerName']??''} ${d['customerPhone']??''}'),
+          adminSection('chats','كل الدردشات',Icons.chat,(d)=>'مع ${d['with']??''}: ${d['text']??''}'),
+          const SizedBox(height:16),
+          const Text('إعدادات الإدارة',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold,color:burgundy)),
+          const SizedBox(height:8),
           TextField(controller:acc,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'رقم الحساب البنكي')),
           TextField(controller:nm,decoration:const InputDecoration(labelText:'اسم الحساب')),
           TextField(controller:ph,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'رقم واتساب الإدارة - استرجاع كلمة السر')),
